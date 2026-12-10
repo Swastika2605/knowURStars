@@ -118,7 +118,7 @@ export function initNavigation() {
             <span class="brand-sub">Celestial Observatory</span>
           </span>
         </a>
-        <button class="nav-toggle" id="nav-toggle-btn" type="button" aria-label="Toggle navigation">Menu ▾</button>
+        <button class="nav-toggle" id="nav-toggle-btn" type="button" aria-label="Toggle navigation">Menu</button>
         <nav class="nav-dock" id="nav-dock-list" aria-label="Main navigation">${dockHtml}</nav>
         <div class="nav-auth">${authHtml}</div>
       </div>

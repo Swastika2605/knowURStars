@@ -74,6 +74,10 @@
   pointer-events: none;
 }
 
+.sky-globe-stage {
+  display: none;
+}
+
 .sky-dome-controls {
   display: flex;
   flex-wrap: wrap;
@@ -440,9 +444,6 @@
   0% { transform: scale(0.8); opacity: 0.9; }
   100% { transform: scale(3.1); opacity: 0; }
 }
-  transition: opacity 0.28s ease;
-  pointer-events: none;
-}
 
 .matrix-cell svg {
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
@@ -686,11 +687,126 @@
 }
 
 @media (max-width: 860px) {
-  .hero-foreground { grid-template-columns: 1fr; padding-top: 2rem; gap: 1.25rem; }
-  .hero-editorial { max-width: 100%; align-self: start; }
-  .hero-right-hud { justify-self: stretch; align-items: flex-start; min-height: 300px; }
-  .sky-dome-controls { justify-content: flex-start; }
-  .sky-target-readout { justify-self: start; text-align: left; border-right: none; border-left: 1.5px solid var(--border-gold); background: linear-gradient(90deg, rgba(4, 8, 19, 0.72), transparent); }
+  .sky-dome-hero {
+    min-height: auto;
+  }
+  .sky-dome-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(2, 4, 10, 0.88) 0%,
+      rgba(2, 4, 10, 0.45) 34%,
+      transparent 48%,
+      transparent 78%,
+      rgba(2, 4, 10, 0.88) 100%
+    );
+  }
+  .hero-foreground {
+    grid-template-columns: 1fr;
+    padding: 1.45rem 1.15rem 0.9rem;
+    gap: 1rem;
+  }
+  .hero-editorial {
+    max-width: 100%;
+    align-self: start;
+    padding: 0;
+  }
+  .hero-kicker {
+    margin-bottom: 0.7rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+  }
+  .hero-headline {
+    font-size: clamp(2.05rem, 8vw, 2.85rem);
+    margin-bottom: 0.75rem;
+  }
+  .hero-copy {
+    font-size: 0.9rem;
+    margin-bottom: 1.15rem;
+    max-width: 100%;
+  }
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+  .hero-right-hud {
+    justify-self: stretch;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+    gap: 0.65rem;
+  }
+  .sky-dome-controls {
+    justify-content: center;
+    gap: 0.45rem;
+  }
+  .dome-drag-hint {
+    flex-basis: 100%;
+    padding-left: 0;
+    text-align: center;
+    font-size: 0.64rem;
+    margin-top: 0.1rem;
+  }
+  .sky-globe-stage {
+    display: block;
+    width: 100%;
+    height: clamp(290px, 76vw, 370px);
+    pointer-events: none;
+  }
+  .sky-target-readout {
+    justify-self: stretch;
+    width: 100%;
+    text-align: left;
+    border-right: none;
+    border-top: 1px solid rgba(165, 188, 232, 0.14);
+    border-bottom: 1px solid rgba(165, 188, 232, 0.14);
+    border-left: 2px solid var(--border-gold);
+    border-radius: 6px;
+    padding: 0.75rem 0.95rem;
+    background: rgba(4, 8, 19, 0.88);
+    animation: fadeSlideUp 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hero-ephemeris-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+    padding: 0.9rem 1.15rem 1.15rem;
+  }
+  .ephemeris-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .sky-pill {
+    text-align: center;
+    padding: 0.4rem 0.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ephemeris-telemetry {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(165, 188, 232, 0.1);
+  }
+  .ephemeris-telemetry span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    font-size: 0.66rem;
+    line-height: 1.3;
+  }
+  .ephemeris-telemetry strong {
+    font-size: 0.96rem;
+    margin-right: 0;
+  }
   .spectral-forge-frame { grid-template-columns: 1fr; }
   .spectral-stage { border-right: none; border-bottom: 1px solid var(--border-subtle); min-height: 300px; }
   .matrix-row-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -700,4 +816,162 @@
   .matrix-row-2, .matrix-row-4, .spectral-matches-grid, .spectral-metrics-grid { grid-template-columns: 1fr; }
   .spectral-class-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hero-foreground, .hero-ephemeris-bar, .exhibition-section, .spectral-forge-section { padding-left: 1rem; padding-right: 1rem; }
+}
+
+@media (max-width: 480px) {
+  .hero-actions {
+    grid-template-columns: 1fr;
+  }
+  .ephemeris-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile & short-viewport landscape cockpit: clean 2-column non-overlapping stage */
+@media (max-height: 540px) and (min-width: 520px) {
+  .site-nav .nav-inner {
+    padding: 0.48rem 1.25rem;
+  }
+  .sky-dome-hero {
+    min-height: clamp(320px, calc(100vh - 52px), 460px);
+  }
+  .sky-dome-scrim {
+    background:
+      radial-gradient(ellipse 58% 92% at 24% 50%, rgba(2, 4, 10, 0.88) 0%, rgba(2, 4, 10, 0.45) 56%, transparent 100%),
+      linear-gradient(180deg, rgba(2, 4, 10, 0.35) 0%, transparent 22%, transparent 78%, rgba(2, 4, 10, 0.88) 100%);
+  }
+  .hero-foreground {
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    padding: 0.7rem 1.25rem 0.55rem;
+    gap: 0.85rem;
+    align-items: stretch;
+  }
+  .hero-editorial {
+    align-self: center;
+    max-width: 420px;
+    padding: 0;
+  }
+  .hero-kicker {
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    margin-bottom: 0.45rem;
+  }
+  .hero-headline {
+    font-size: clamp(1.48rem, 3.05vw, 2.05rem);
+    line-height: 1.06;
+    margin-bottom: 0.45rem;
+  }
+  .hero-copy {
+    font-size: 0.78rem;
+    line-height: 1.42;
+    margin-bottom: 0.75rem;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .hero-actions .btn {
+    width: auto;
+    padding: 0.46rem 0.82rem;
+    font-size: 0.76rem;
+  }
+  .hero-right-hud {
+    justify-self: stretch;
+    align-items: flex-end;
+    justify-content: space-between;
+    min-height: 0;
+    gap: 0.35rem;
+  }
+  .sky-dome-controls {
+    justify-content: flex-end;
+    gap: 0.35rem;
+  }
+  .dome-ctrl-btn {
+    font-size: 0.6rem;
+    padding: 0.22rem 0.52rem;
+  }
+  .dome-drag-hint {
+    display: none;
+  }
+  .sky-globe-stage {
+    display: none;
+  }
+  .sky-target-readout {
+    width: auto;
+    max-width: 250px;
+    justify-self: end;
+    text-align: right;
+    border-left: none;
+    border-top: none;
+    border-bottom: none;
+    border-right: 1.5px solid var(--border-gold);
+    border-radius: 0;
+    padding: 0.38rem 0.7rem;
+    background: linear-gradient(270deg, rgba(4, 8, 19, 0.86), rgba(4, 8, 19, 0.14));
+    animation: fadeSlideUp 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .sky-target-name {
+    font-size: 1.08rem;
+  }
+  .sky-target-meta {
+    font-size: 0.64rem;
+  }
+  .sky-slew-status {
+    font-size: 0.58rem;
+  }
+  .hero-ephemeris-bar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1.25rem 0.65rem;
+    gap: 0.85rem;
+  }
+  .ephemeris-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0.35rem;
+    flex: 1;
+    min-width: 0;
+  }
+  .ephemeris-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .sky-pill {
+    flex: 0 0 auto;
+    font-size: 0.65rem;
+    padding: 0.24rem 0.56rem;
+  }
+  .ephemeris-telemetry {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.85rem;
+    padding-top: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+  .ephemeris-telemetry span {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.28rem;
+    font-size: 0.64rem;
+    white-space: nowrap;
+  }
+  .ephemeris-telemetry strong {
+    font-size: 0.78rem;
+  }
+  .spectral-forge-frame {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+  .spectral-stage {
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: none;
+    min-height: 260px;
+  }
+  .matrix-row-2, .matrix-row-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

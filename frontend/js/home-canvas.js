@@ -415,6 +415,10 @@ async function initHeroConstellationCanvas() {
 
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
+  if (typeof ResizeObserver !== 'undefined') {
+    const heroObs = new ResizeObserver(() => resizeCanvas());
+    heroObs.observe(canvas);
+  }
 
   function renderFrame(now) {
     const rect = canvas.getBoundingClientRect();
@@ -461,35 +465,55 @@ async function initHeroConstellationCanvas() {
       slewStatusEl.textContent = `${modeLabel} · BORESIGHT ${formatRaDec(viewRa, viewDec)}`;
     }
 
-    // Measure live DOM boxes so the 3D globe never sits behind editorial text or HUD controls
+    // Measure live DOM boxes so the 3D globe fits cleanly in Desktop, Portrait Mobile, and Landscape Mobile
     let cx = w * 0.72;
     let cy = h * 0.45;
     let sphereR = Math.min(w, h) * 0.34;
     const edEl = document.querySelector('.hero-editorial');
+    const hudEl = document.querySelector('.hero-right-hud');
     const ctrlEl = document.querySelector('.sky-dome-controls');
+    const stageEl = document.querySelector('.sky-globe-stage');
     const readoutEl = document.querySelector('.sky-target-readout');
-    if (edEl && w > 860) {
-      const edRect = edEl.getBoundingClientRect();
+
+    const edRect = edEl?.getBoundingClientRect();
+    const hudRect = hudEl?.getBoundingClientRect();
+    const stageRect = stageEl?.getBoundingClientRect();
+    const stageVisible = !!(stageRect && stageRect.height > 20);
+    const isTwoColumn = !!(edRect && hudRect && !stageVisible && hudRect.left > edRect.left + 80);
+
+    if (stageVisible) {
+      // Portrait mobile: dedicated unobstructed circular arena between controls and telemetry readout
+      const availTop = stageRect.top - rect.top + 6;
+      const availBottom = stageRect.bottom - rect.top - 6;
+      const availH = Math.max(160, availBottom - availTop);
+      cx = w * 0.5;
+      cy = availTop + availH * 0.5;
+      // 1.18 accounts for exterior ecliptic ellipse + halo glow so nothing touches edges
+      sphereR = Math.max(76, Math.min((w - 28) * 0.5 / 1.18, availH * 0.5 / 1.14));
+    } else if (isTwoColumn && edRect) {
+      // Desktop OR Mobile Landscape side-by-side cockpit
       const ctrlRect = ctrlEl?.getBoundingClientRect();
       const readRect = readoutEl?.getBoundingClientRect();
-      const availLeft = Math.max(w * 0.44, edRect.right - rect.left + 18);
-      const availRight = rect.width - 14;
-      const availTop = ctrlRect ? Math.max(12, ctrlRect.bottom - rect.top + 8) : 16;
-      const availBottom = readRect ? Math.min(rect.height - 14, readRect.top - rect.top - 8) : rect.height - 40;
-      const availW = Math.max(240, availRight - availLeft);
-      const availH = Math.max(240, availBottom - availTop);
+      const availLeft = Math.max(w * 0.44, edRect.right - rect.left + 16);
+      const availRight = rect.width - 12;
+      const availTop = ctrlRect ? Math.max(8, ctrlRect.bottom - rect.top + 8) : 12;
+      const availBottom = readRect ? Math.min(rect.height - 10, readRect.top - rect.top - 8) : rect.height - 24;
+      const availW = Math.max(180, availRight - availLeft);
+      const availH = Math.max(130, availBottom - availTop);
+      const isCompactLandscape = rect.height < 520;
       cx = availLeft + availW * 0.51;
-      cy = availTop + availH * 0.53;
-      sphereR = Math.max(135, Math.min(availW * 0.44, availH * 0.48));
+      cy = availTop + availH * (isCompactLandscape ? 0.5 : 0.53);
+      const minR = isCompactLandscape ? 60 : 125;
+      sphereR = Math.max(minR, Math.min(availW * 0.42, availH * 0.44));
     } else if (ctrlEl && readoutEl) {
       const ctrlRect = ctrlEl.getBoundingClientRect();
       const readRect = readoutEl.getBoundingClientRect();
       const availTop = ctrlRect.bottom - rect.top + 12;
       const availBottom = readRect.top - rect.top - 12;
-      const availH = Math.max(200, availBottom - availTop);
+      const availH = Math.max(160, availBottom - availTop);
       cx = w * 0.5;
-      cy = availTop + availH * 0.53;
-      sphereR = Math.max(105, Math.min(w * 0.4, availH * 0.47));
+      cy = availTop + availH * 0.5;
+      sphereR = Math.max(80, Math.min((w - 28) * 0.4, availH * 0.42));
     }
 
     // 1. Deep-space sphere halo & atmospheric Fresnel limb
