@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Insights — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/analytics.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+
+    <main class="container">
+      <div class="page-header">
+        <div class="eyebrow">Astronomical Catalogue &amp; Discovery Analytics</div>
+        <h1 class="page-title">Astronomical Data Insights</h1>
+        <p class="page-subtitle">
+          Explore stellar brightness, distances, spectral classifications, and sky observation trends across integrated Gaia DR3, Hipparcos, and SIMBAD datasets.
+        </p>
+      </div>
+
+      <section class="glass-card analytics-filters">
+        <div style="min-width:190px;">
+          <label class="field-label" for="analytics-cat">Filter by Primary Catalogue</label>
+          <select id="analytics-cat" class="select">
+            <option value="">All Catalogues</option>
+            <option value="hipparcos">Hipparcos (I/239)</option>
+            <option value="gaia_dr3">Gaia DR3</option>
+            <option value="simbad">SIMBAD</option>
+          </select>
+        </div>
+        <div style="min-width:170px;">
+          <label class="field-label" for="analytics-spec">Filter by Spectral Class</label>
+          <select id="analytics-spec" class="select">
+            <option value="">All Spectral Classes</option>
+            <option value="O">O</option>
+            <option value="B">B</option>
+            <option value="A">A</option>
+            <option value="F">F</option>
+            <option value="G">G</option>
+            <option value="K">K</option>
+            <option value="M">M</option>
+          </select>
+        </div>
+        <button id="analytics-apply-btn" class="btn btn-primary btn-sm" type="button">Apply Filters</button>
+      </section>
+
+      <!-- KPI Summary Row -->
+      <div class="grid grid-4" style="margin-bottom:1.3rem;">
+        <div class="glass-card"><div class="kpi-label">Catalogued Stars</div><div class="kpi-value" id="kpi-total-stars">—</div></div>
+        <div class="glass-card"><div class="kpi-label">Constellations Indexed</div><div class="kpi-value" id="kpi-constellations">—</div></div>
+        <div class="glass-card"><div class="kpi-label">Observations Analyzed</div><div class="kpi-value" id="kpi-total-obs">—</div></div>
+        <div class="glass-card"><div class="kpi-label">Successful Identifications</div><div class="kpi-value" id="kpi-success-obs">—</div></div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-2">
+        <section class="glass-card">
+          <h3 style="margin-top:0;">Apparent Magnitude Distribution</h3>
+          <canvas id="chart-magnitude" class="chart-canvas"></canvas>
+        </section>
+        <section class="glass-card">
+          <h3 style="margin-top:0;">Stellar Distance Distribution (Parsecs)</h3>
+          <canvas id="chart-distance" class="chart-canvas"></canvas>
+        </section>
+        <section class="glass-card">
+          <h3 style="margin-top:0;">Spectral Classification Breakdown</h3>
+          <canvas id="chart-spectral" class="chart-canvas"></canvas>
+        </section>
+        <section class="glass-card">
+          <h3 style="margin-top:0;">Stars by Astronomical Catalogue</h3>
+          <canvas id="chart-catalogue" class="chart-canvas"></canvas>
+        </section>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:1.3rem;">
+        <section class="glass-card">
+          <h3 style="margin-top:0;">Observed Sky Conditions &amp; Top Constellations</h3>
+          <div id="obs-insights-body"></div>
+        </section>
+        <section class="glass-card">
+          <h3 style="margin-top:0;">Brightest Catalogued Stars</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Star</th><th>Constellation</th><th>Mag</th><th>Distance (ly)</th><th>Spectral Type</th></tr>
+              </thead>
+              <tbody id="brightest-stars-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="site-footer-mount"></div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/analytics.js"></script>
+</body>
+</html>

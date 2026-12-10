@@ -1,0 +1,52 @@
+[
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Ori_good.png",
+    "iau_code": "Ori",
+    "label": "good"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Ori_degraded.png",
+    "iau_code": "Ori",
+    "label": "degraded"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/UMa_good.png",
+    "iau_code": "UMa",
+    "label": "good"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/UMa_degraded.png",
+    "iau_code": "UMa",
+    "label": "degraded"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Cas_good.png",
+    "iau_code": "Cas",
+    "label": "good"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Cas_degraded.png",
+    "iau_code": "Cas",
+    "label": "degraded"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Cyg_good.png",
+    "iau_code": "Cyg",
+    "label": "good"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Cyg_degraded.png",
+    "iau_code": "Cyg",
+    "label": "degraded"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Lyr_good.png",
+    "iau_code": "Lyr",
+    "label": "good"
+  },
+  {
+    "file": "/Users/swastika/Desktop/STARS/storage/reference_skies/Lyr_degraded.png",
+    "iau_code": "Lyr",
+    "label": "degraded"
+  }
+]

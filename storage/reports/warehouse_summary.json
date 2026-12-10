@@ -1,0 +1,149 @@
+{
+  "total_catalogued_stars": 9074,
+  "total_cross_matches": 4065,
+  "recent_runs": [
+    {
+      "run_id": 15,
+      "pipeline_name": "gold_catalogue_integration",
+      "catalogue": "integrated",
+      "status": "success",
+      "duration_s": 5.156,
+      "records_transformed": 9074
+    },
+    {
+      "run_id": 14,
+      "pipeline_name": "silver_transform_simbad",
+      "catalogue": "simbad",
+      "status": "success",
+      "duration_s": 0.02,
+      "records_transformed": 756
+    },
+    {
+      "run_id": 13,
+      "pipeline_name": "silver_transform_gaia_dr3",
+      "catalogue": "gaia_dr3",
+      "status": "success",
+      "duration_s": 0.046,
+      "records_transformed": 3634
+    },
+    {
+      "run_id": 12,
+      "pipeline_name": "silver_transform_hipparcos",
+      "catalogue": "hipparcos",
+      "status": "success",
+      "duration_s": 2.282,
+      "records_transformed": 8749
+    },
+    {
+      "run_id": 11,
+      "pipeline_name": "bronze_ingestion_simbad",
+      "catalogue": "simbad",
+      "status": "success",
+      "duration_s": 1.638,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 10,
+      "pipeline_name": "bronze_ingestion_gaia_dr3",
+      "catalogue": "gaia_dr3",
+      "status": "success",
+      "duration_s": 0.003,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 9,
+      "pipeline_name": "bronze_ingestion_hipparcos",
+      "catalogue": "hipparcos",
+      "status": "success",
+      "duration_s": 0.011,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 8,
+      "pipeline_name": "bronze_ingestion_simbad",
+      "catalogue": "simbad",
+      "status": "failed",
+      "duration_s": 8.808,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 7,
+      "pipeline_name": "bronze_ingestion_gaia_dr3",
+      "catalogue": "gaia_dr3",
+      "status": "success",
+      "duration_s": 0.003,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 6,
+      "pipeline_name": "bronze_ingestion_hipparcos",
+      "catalogue": "hipparcos",
+      "status": "success",
+      "duration_s": 0.016,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 5,
+      "pipeline_name": "bronze_ingestion_simbad",
+      "catalogue": "simbad",
+      "status": "failed",
+      "duration_s": 9.105,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 4,
+      "pipeline_name": "bronze_ingestion_gaia_dr3",
+      "catalogue": "gaia_dr3",
+      "status": "success",
+      "duration_s": 19.872,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 3,
+      "pipeline_name": "bronze_ingestion_hipparcos",
+      "catalogue": "hipparcos",
+      "status": "success",
+      "duration_s": 12.536,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 2,
+      "pipeline_name": "bronze_ingestion_hipparcos",
+      "catalogue": "hipparcos",
+      "status": "running",
+      "duration_s": null,
+      "records_transformed": 0
+    },
+    {
+      "run_id": 1,
+      "pipeline_name": "bronze_ingestion_hipparcos",
+      "catalogue": "hipparcos",
+      "status": "failed",
+      "duration_s": 6.068,
+      "records_transformed": 0
+    }
+  ],
+  "recent_quality_checks": [
+    {
+      "catalogue": "simbad",
+      "valid_records": 756,
+      "rejected_records": 0,
+      "duplicate_records": 0,
+      "passed": true
+    },
+    {
+      "catalogue": "gaia_dr3",
+      "valid_records": 3634,
+      "rejected_records": 0,
+      "duplicate_records": 0,
+      "passed": true
+    },
+    {
+      "catalogue": "hipparcos",
+      "valid_records": 8749,
+      "rejected_records": 0,
+      "duplicate_records": 0,
+      "passed": true
+    }
+  ]
+}

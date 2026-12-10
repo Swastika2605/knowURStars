@@ -1,0 +1,62 @@
+/* Live Sky Explorer & Camera Quality Monitoring styles */
+
+.live-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+
+.camera-stage {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-accent);
+  background: #02050d;
+  aspect-ratio: 16 / 10;
+}
+
+.camera-stage video,
+.camera-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-stage canvas {
+  pointer-events: none;
+}
+
+.camera-hud-top {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.hud-pill {
+  background: rgba(4, 7, 19, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-subtle);
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+.alerts-stack {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+@media (max-width: 980px) {
+  .live-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css?v=8" />
+  <link rel="stylesheet" href="/css/auth.css?v=4" />
+  <link rel="stylesheet" href="/css/responsive.css?v=8" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+    <main class="container">
+      <div class="glass-card auth-wrap">
+        <div class="eyebrow">Observer Account</div>
+        <h1 id="auth-heading" style="margin-top:0;">Sign In</h1>
+        <p id="auth-subheading" class="page-subtitle" style="font-size:0.88rem;margin-bottom:1.2rem;">
+          Log in to manage your saved night-sky observations and identification history.
+        </p>
+
+        <div id="auth-error" class="alert alert-error hidden" style="margin-bottom:1rem;"></div>
+        <div id="auth-success" class="alert alert-info hidden" style="margin-bottom:1rem;"></div>
+
+        <!-- Primary Sign-In Form -->
+        <form id="login-form" class="auth-form">
+          <div>
+            <label class="field-label" for="login-ident">Username or Email</label>
+            <input id="login-ident" class="input" type="text" autocomplete="username" required />
+          </div>
+          <div>
+            <div class="field-label-row">
+              <label class="field-label" for="login-password">Password</label>
+              <button type="button" id="forgot-pw-link" class="link-btn">Forgot password?</button>
+            </div>
+            <input id="login-password" class="input" type="password" autocomplete="current-password" required />
+          </div>
+          <button class="btn btn-primary" type="submit">Sign In</button>
+        </form>
+
+        <!-- Forgot / Reset Password Panel (security code emailed strictly to registered inbox) -->
+        <div id="forgot-password-panel" class="hidden" style="display:grid;gap:1rem;">
+          <form id="forgot-request-form" class="auth-form">
+            <div>
+              <label class="field-label" for="fp-ident">Username or Email</label>
+              <input id="fp-ident" class="input" type="text" placeholder="Enter your registered username or email" required />
+            </div>
+            <button id="fp-send-btn" class="btn btn-primary" type="submit">Email Security Code</button>
+          </form>
+
+          <form id="forgot-confirm-form" class="auth-form hidden">
+            <div>
+              <label class="field-label" for="fp-code">Security Code From Your Email</label>
+              <input id="fp-code" class="input mono" type="text" placeholder="e.g. A1B2-C3D4" autocomplete="one-time-code" required />
+            </div>
+            <div>
+              <label class="field-label" for="fp-new-password">New Password</label>
+              <input id="fp-new-password" class="input" type="password" minlength="8" autocomplete="new-password" required />
+              <div class="pw-criteria-box" id="fp-pw-criteria">
+                <div class="pw-criteria-title">Password Requirements</div>
+                <ul class="pw-criteria-list">
+                  <li class="pw-criteria-item" data-rule="length"><span class="pw-check">•</span><span>At least 8 characters</span></li>
+                  <li class="pw-criteria-item" data-rule="upper"><span class="pw-check">•</span><span>1 uppercase letter (A–Z)</span></li>
+                  <li class="pw-criteria-item" data-rule="lower"><span class="pw-check">•</span><span>1 lowercase letter (a–z)</span></li>
+                  <li class="pw-criteria-item" data-rule="digit"><span class="pw-check">•</span><span>1 number (0–9)</span></li>
+                  <li class="pw-criteria-item" data-rule="special"><span class="pw-check">•</span><span>1 special symbol (!@#$…)</span></li>
+                </ul>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="fp-confirm-password">Confirm New Password</label>
+              <input id="fp-confirm-password" class="input" type="password" minlength="8" autocomplete="new-password" required />
+            </div>
+            <button id="fp-reset-btn" class="btn btn-primary" type="submit">Verify Code &amp; Update Password</button>
+          </form>
+
+          <div style="padding-top:0.4rem;border-top:1px solid var(--border-subtle);">
+            <button type="button" id="back-to-login-btn" class="link-btn">← Back to Sign In</button>
+          </div>
+        </div>
+
+        <p style="margin-top:1rem;font-size:0.86rem;color:var(--text-muted);">
+          New to knowUR.STARS? <a href="/pages/register.html" style="color:var(--accent-cyan);">Create an account</a>
+        </p>
+      </div>
+    </main>
+    <div id="site-footer-mount"></div>
+  </div>
+  <script type="module" src="/js/main.js?v=8"></script>
+  <script type="module" src="/js/auth.js?v=4"></script>
+</body>
+</html>

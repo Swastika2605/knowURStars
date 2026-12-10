@@ -1,0 +1,92 @@
+/* Star Explorer and Constellation Atlas styles */
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: 1.8fr repeat(3, 1fr) auto;
+  gap: 0.8rem;
+  align-items: end;
+  margin-bottom: 1.35rem;
+}
+
+.explorer-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.88fr);
+  gap: 1.35rem;
+  align-items: start;
+}
+
+.sticky-panel {
+  position: sticky;
+  top: 5.2rem;
+}
+
+.constellation-canvas-box {
+  background: radial-gradient(circle at 50% 45%, rgba(30, 58, 138, 0.25), rgba(2, 4, 12, 0.97));
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+#constellation-canvas {
+  width: 100%;
+  height: 440px;
+  display: block;
+}
+
+.const-pill-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.const-pill {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 0.3rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(7, 12, 27, 0.72);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.const-pill:hover {
+  border-color: var(--border-accent);
+  color: #fff;
+}
+
+.const-pill.active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+}
+
+.spectral-badge {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.76rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Realistic Stellar Blackbody Tints */
+.spec-O, .spec-B { background: rgba(56, 189, 248, 0.20); color: #bae6fd; border-color: rgba(56, 189, 248, 0.45); }
+.spec-A { background: rgba(226, 232, 240, 0.16); color: #f8fafc; border-color: rgba(226, 232, 240, 0.4); }
+.spec-F { background: rgba(254, 249, 195, 0.16); color: #fef08a; border-color: rgba(254, 249, 195, 0.38); }
+.spec-G { background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: rgba(250, 204, 21, 0.42); }
+.spec-K { background: rgba(251, 146, 60, 0.20); color: #fdba74; border-color: rgba(251, 146, 60, 0.45); }
+.spec-M { background: rgba(248, 113, 113, 0.20); color: #fca5a5; border-color: rgba(248, 113, 113, 0.45); }
+.spec-unknown { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+
+@media (max-width: 960px) {
+  .filter-bar { grid-template-columns: 1fr 1fr; }
+  .explorer-split { grid-template-columns: 1fr; }
+  .sticky-panel { position: static; }
+}

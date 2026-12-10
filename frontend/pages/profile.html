@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observer Profile — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <style>
+    .profile-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 1.4rem;
+      align-items: start;
+    }
+    .profile-avatar {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(232, 196, 118, 0.24), rgba(7, 11, 24, 0.96));
+      border: 1px solid var(--border-gold);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--accent-starlight);
+      box-shadow: 0 0 24px rgba(232, 196, 118, 0.14);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin-top: 0.4rem;
+    }
+    .avatar-choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.58rem 0.35rem;
+      border-radius: var(--radius-sm);
+      background: rgba(3, 6, 15, 0.78);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+    }
+    .avatar-choice-btn:hover {
+      border-color: var(--border-accent);
+      color: #fff;
+    }
+    .avatar-choice-btn.active {
+      border-color: var(--accent-starlight);
+      background: rgba(232, 196, 118, 0.12);
+      color: var(--accent-starlight);
+      box-shadow: 0 0 18px rgba(232, 196, 118, 0.14);
+    }
+    .profile-fields {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+    .profile-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.72rem 0.9rem;
+      border-radius: var(--radius-sm);
+      background: rgba(3, 6, 15, 0.72);
+      border: 1px solid var(--border-subtle);
+    }
+    .profile-row-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+    }
+    .profile-row-val {
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: right;
+    }
+    .field-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+    @media (max-width: 900px) {
+      .profile-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .avatar-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+
+    <main class="container">
+      <div class="page-header" style="margin-bottom:1.25rem;padding-bottom:0.75rem;">
+        <div class="eyebrow" style="margin-bottom:0;">Observer Account</div>
+      </div>
+
+      <div id="profile-auth-warning" class="alert alert-warn hidden" style="margin-bottom:1.2rem;">
+        Please <a href="/pages/login.html" style="color:var(--accent-starlight);text-decoration:underline;">sign in</a> to view your profile.
+      </div>
+
+      <div id="profile-content" class="profile-grid hidden">
+        <!-- Read-only Account Summary -->
+        <section class="glass-card observatory-frame">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:1rem;">
+              <div class="profile-avatar" id="profile-avatar-slot">S</div>
+              <div>
+                <h2 id="profile-display-name" style="margin:0;">—</h2>
+                <div class="mono" id="profile-display-handle" style="color:var(--accent-starlight);">@—</div>
+              </div>
+            </div>
+            <span id="birthday-today-badge" class="badge badge-gold hidden">Happy Birthday!</span>
+          </div>
+
+          <div class="profile-fields">
+            <div class="profile-row">
+              <span class="profile-row-label">Name</span>
+              <span class="profile-row-val" id="pf-name">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-row-label">Username</span>
+              <span class="profile-row-val mono" id="pf-username">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-row-label">Mail ID</span>
+              <span class="profile-row-val mono" id="pf-email">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-row-label">Birthday</span>
+              <span class="profile-row-val mono" id="pf-birthday">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-row-label">Age</span>
+              <span class="profile-row-val mono" id="pf-age">—</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-row-label">Password</span>
+              <span class="profile-row-val mono" id="pf-password">********</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-row-label">Member Since</span>
+              <span class="profile-row-val mono" id="pf-created">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Edit Details, Avatar & Password -->
+        <section class="glass-card">
+          <h2 style="margin-top:0;">Edit Profile Information</h2>
+          <div id="profile-status" class="alert hidden" style="margin-bottom:1rem;"></div>
+          <form id="profile-edit-form" class="auth-form">
+            <div>
+              <span class="field-label">Observer Avatar</span>
+              <div id="avatar-picker-grid" class="avatar-picker-grid" role="radiogroup" aria-label="Choose avatar"></div>
+            </div>
+
+            <div>
+              <label class="field-label" for="edit-fullname">Name</label>
+              <input id="edit-fullname" class="input" type="text" maxlength="128" placeholder="Enter your full name" />
+            </div>
+            <div>
+              <label class="field-label" for="edit-email">Mail ID</label>
+              <input id="edit-email" class="input" type="email" required />
+            </div>
+            <div>
+              <label class="field-label" for="edit-birthday">Birthday</label>
+              <input id="edit-birthday" class="input" type="date" />
+              <div class="field-hint">Setting your birthday updates your age automatically every year.</div>
+            </div>
+            <div>
+              <label class="field-label" for="edit-age">Age</label>
+              <input id="edit-age" class="input" type="number" min="5" max="120" placeholder="Auto-calculated from birthday" />
+              <div id="age-auto-hint" class="field-hint hidden">Calculated automatically from your birthday.</div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-subtle);padding-top:0.85rem;margin-top:0.25rem;">
+              <div class="kpi-label" style="margin-bottom:0.6rem;">Change Password (Optional)</div>
+              <div style="display:grid;gap:0.75rem;">
+                <div>
+                  <label class="field-label" for="edit-cur-pw">Current Password</label>
+                  <input id="edit-cur-pw" class="input" type="password" placeholder="Required only if changing password" />
+                </div>
+                <div>
+                  <label class="field-label" for="edit-new-pw">New Password (min 8 chars)</label>
+                  <input id="edit-new-pw" class="input" type="password" minlength="8" placeholder="Leave blank to keep current password" />
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" type="submit" id="save-profile-btn">Save Profile</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <div id="site-footer-mount"></div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/profile.js"></script>
+</body>
+</html>

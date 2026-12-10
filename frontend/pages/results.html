@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Identification Results — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/results.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+
+    <main class="container">
+      <div class="page-header" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem;">
+        <div>
+          <div class="eyebrow">Astrometric Plate Solution &amp; Overlay</div>
+          <h1 class="page-title" id="results-title">Sky Identification Results</h1>
+          <p class="page-subtitle" id="results-subtitle">Loading observation analysis...</p>
+        </div>
+        <div style="display: flex; gap: 0.65rem;">
+          <a href="/pages/upload.html" class="btn btn-secondary btn-sm">Analyze Another Photo</a>
+          <button id="reidentify-enh-btn" class="btn btn-primary btn-sm hidden" type="button">Re-Run on Enhanced Image</button>
+        </div>
+      </div>
+
+      <div id="results-error" class="alert alert-error hidden" style="margin-bottom: 1.2rem;"></div>
+
+      <div class="results-layout">
+        <!-- Interactive Canvas Overlay -->
+        <section class="glass-card" style="padding: 0; overflow: hidden;">
+          <div class="viewer-toolbar">
+            <div class="toolbar-group">
+              <label class="toggle-chip"><input type="checkbox" id="toggle-lines" checked /> Constellation Lines</label>
+              <label class="toggle-chip"><input type="checkbox" id="toggle-labels" checked /> Star Labels</label>
+              <label class="toggle-chip"><input type="checkbox" id="toggle-detections" checked /> Detected Stars</label>
+            </div>
+            <div class="toolbar-group">
+              <button id="zoom-in-btn" class="btn btn-secondary btn-sm" type="button">+</button>
+              <button id="zoom-out-btn" class="btn btn-secondary btn-sm" type="button">−</button>
+              <button id="zoom-reset-btn" class="btn btn-secondary btn-sm" type="button">Reset View</button>
+            </div>
+          </div>
+          <div class="sky-viewer-wrap observatory-frame">
+            <canvas id="sky-overlay-canvas"></canvas>
+          </div>
+        </section>
+
+        <!-- Right Sidebar: Separate Confidences + Star Details -->
+        <div class="sticky-results-rail">
+          <section class="glass-card" id="match-summary-card">
+            <h2 style="margin-top: 0;">Confidence &amp; Match Summary</h2>
+            <p class="page-subtitle" style="font-size: 0.82rem;">
+              Quality, star detection, and geometric constellation matching represent distinct measures and are reported separately.
+            </p>
+            <div class="confidence-bars" id="confidence-bars"></div>
+            <div id="plate-info-box" style="margin-top: 1rem;"></div>
+          </section>
+
+          <section class="glass-card" id="selected-star-card">
+            <h2 style="margin-top: 0;">Selected Star Details</h2>
+            <div id="selected-star-body" class="page-subtitle" style="font-size: 0.88rem;">
+              Click any star marker on the sky canvas to inspect its pixel coordinates, SNR, FWHM, and catalogued celestial attributes.
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Detected Stars Table -->
+      <section class="glass-card" style="margin-top: 1.4rem;">
+        <h2 style="margin-top: 0;">Detected &amp; Confirmed Stars</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name / Status</th>
+                <th>Pixel (x, y)</th>
+                <th>Celestial (RA, Dec)</th>
+                <th>SNR</th>
+                <th>FWHM</th>
+                <th>Mag</th>
+                <th>Artefact Risk</th>
+              </tr>
+            </thead>
+            <tbody id="detected-stars-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer-mount"></div>
+  </div>
+
+  <script type="module" src="/js/main.js?v=6"></script>
+  <script type="module" src="/js/star-overlay.js?v=2"></script>
+</body>
+</html>

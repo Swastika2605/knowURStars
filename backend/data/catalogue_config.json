@@ -1,0 +1,71 @@
+{
+  "catalogues": {
+    "gaia_dr3": {
+      "name": "Gaia DR3",
+      "full_name": "ESA Gaia Data Release 3",
+      "data_release": "DR3",
+      "reference_epoch": 2016.0,
+      "tap_url": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr3.gaia_source",
+      "attribution": "European Space Agency (ESA) mission Gaia, processed by DPAC.",
+      "license": "CC BY-SA 3.0 IGO / ESA Open Data",
+      "rate_limit_rpm": 30,
+      "fields": {
+        "source_id": "Catalogue identifier (64-bit integer)",
+        "ra": "Right ascension at epoch 2016.0 (deg)",
+        "dec": "Declination at epoch 2016.0 (deg)",
+        "parallax": "Trigonometric parallax (mas)",
+        "parallax_error": "Standard error of parallax (mas)",
+        "pmra": "Proper motion in RA * cos(dec) (mas/yr)",
+        "pmdec": "Proper motion in Dec (mas/yr)",
+        "phot_g_mean_mag": "G-band mean apparent magnitude (mag)",
+        "bp_rp": "BP - RP colour index (mag)",
+        "teff_gspphot": "Effective temperature from GSP-Phot (K)"
+      }
+    },
+    "hipparcos": {
+      "name": "Hipparcos",
+      "full_name": "The Hipparcos Main Catalogue (ESA 1997, I/239/hip_main)",
+      "data_release": "I/239 (1997)",
+      "reference_epoch": 1991.25,
+      "tap_url": "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync",
+      "table": "\"I/239/hip_main\"",
+      "attribution": "ESA 1997, The Hipparcos and Tycho Catalogues, ESA SP-1200; CDS VizieR.",
+      "license": "CDS / ESA Scientific Open Access",
+      "rate_limit_rpm": 30,
+      "fields": {
+        "HIP": "Hipparcos identifier",
+        "RAICRS": "Right ascension ICRS at epoch 1991.25 (deg)",
+        "DEICRS": "Declination ICRS at epoch 1991.25 (deg)",
+        "Plx": "Trigonometric parallax (mas)",
+        "e_Plx": "Standard error in parallax (mas)",
+        "pmRA": "Proper motion in RA * cos(dec) (mas/yr)",
+        "pmDE": "Proper motion in Dec (mas/yr)",
+        "Vmag": "Johnson V apparent magnitude (mag)",
+        "B-V": "Johnson B-V colour index (mag)",
+        "SpType": "MK Spectral type"
+      }
+    },
+    "simbad": {
+      "name": "SIMBAD",
+      "full_name": "CDS SIMBAD Astronomical Database",
+      "data_release": "Live TAP",
+      "reference_epoch": 2000.0,
+      "tap_url": "https://simbad.cds.unistra.fr/simbad/sim-tap/sync",
+      "table": "basic",
+      "attribution": "Wenger et al. 2000, A&AS 143, 9, CDS Strasbourg.",
+      "license": "CDS Strasbourg Open Astronomical Data",
+      "rate_limit_rpm": 20,
+      "fields": {
+        "main_id": "Primary SIMBAD identifier",
+        "ra": "ICRS Right ascension J2000 (deg)",
+        "dec": "ICRS Declination J2000 (deg)",
+        "plx_value": "Parallax (mas)",
+        "pmra": "Proper motion in RA (mas/yr)",
+        "pmdec": "Proper motion in Dec (mas/yr)",
+        "sp_type": "MK Spectral classification",
+        "V": "Visual apparent magnitude"
+      }
+    }
+  }
+}

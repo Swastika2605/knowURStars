@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css?v=8" />
+  <link rel="stylesheet" href="/css/auth.css?v=4" />
+  <link rel="stylesheet" href="/css/responsive.css?v=8" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+    <main class="container">
+      <div class="glass-card auth-wrap">
+        <div class="eyebrow">Observer Account</div>
+        <h1 style="margin-top:0;">Create Account</h1>
+        <p class="page-subtitle" style="font-size:0.88rem;margin-bottom:1.2rem;">
+          Register to persist your personal sky observation archive.
+        </p>
+        <div id="auth-error" class="alert alert-error hidden" style="margin-bottom:1rem;"></div>
+        <form id="register-form" class="auth-form">
+          <div>
+            <label class="field-label" for="reg-username">Username</label>
+            <input id="reg-username" class="input" type="text" required minlength="3" />
+          </div>
+          <div>
+            <label class="field-label" for="reg-email">Email</label>
+            <input id="reg-email" class="input" type="email" required />
+          </div>
+          <div>
+            <label class="field-label" for="reg-fullname">Full Name</label>
+            <input id="reg-fullname" class="input" type="text" />
+          </div>
+          <div>
+            <label class="field-label" for="reg-birthday">Birthday</label>
+            <input id="reg-birthday" class="input" type="date" />
+          </div>
+          <div>
+            <label class="field-label" for="reg-age">Age</label>
+            <input id="reg-age" class="input" type="number" min="5" max="120" />
+          </div>
+          <div>
+            <label class="field-label" for="reg-password">Password</label>
+            <input id="reg-password" class="input" type="password" required minlength="8" autocomplete="new-password" />
+            <div class="pw-criteria-box" id="reg-pw-criteria">
+              <div class="pw-criteria-title">Password Requirements</div>
+              <ul class="pw-criteria-list">
+                <li class="pw-criteria-item" data-rule="length"><span class="pw-check">•</span><span>At least 8 characters</span></li>
+                <li class="pw-criteria-item" data-rule="upper"><span class="pw-check">•</span><span>1 uppercase letter (A–Z)</span></li>
+                <li class="pw-criteria-item" data-rule="lower"><span class="pw-check">•</span><span>1 lowercase letter (a–z)</span></li>
+                <li class="pw-criteria-item" data-rule="digit"><span class="pw-check">•</span><span>1 number (0–9)</span></li>
+                <li class="pw-criteria-item" data-rule="special"><span class="pw-check">•</span><span>1 special symbol (!@#$…)</span></li>
+              </ul>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">Register</button>
+        </form>
+        <p style="margin-top:1rem;font-size:0.86rem;color:var(--text-muted);">
+          Already registered? <a href="/pages/login.html" style="color:var(--accent-cyan);">Sign in</a>
+        </p>
+      </div>
+    </main>
+    <div id="site-footer-mount"></div>
+  </div>
+  <script type="module" src="/js/main.js?v=8"></script>
+  <script type="module" src="/js/auth.js?v=4"></script>
+</body>
+</html>

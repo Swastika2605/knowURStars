@@ -1,0 +1,62 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: knowurstars-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-knowurstars}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-knowurstars}
+      POSTGRES_DB: ${POSTGRES_DB:-knowurstars}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./data_engineering/warehouse/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowurstars"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: knowurstars-backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://knowurstars:knowurstars@postgres:5432/knowurstars
+      WAREHOUSE_DATABASE_URL: postgresql+psycopg2://knowurstars:knowurstars@postgres:5432/knowurstars_warehouse
+      STORAGE_ROOT: /app/storage
+      UPLOADS_DIR: /app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./storage:/app/storage
+      - ./uploads:/app/uploads
+
+  airflow:
+    image: apache/airflow:2.10.3-python3.11
+    container_name: knowurstars-airflow
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://knowurstars:knowurstars@postgres:5432/knowurstars
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__WEB_SERVER_PORT: "8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data_engineering/orchestration/dags:/opt/airflow/dags
+      - ./data_engineering:/opt/airflow/data_engineering
+      - ./storage:/opt/airflow/storage
+      - ./airflow:/opt/airflow/airflow_cfg
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: standalone
+
+volumes:
+  pgdata:

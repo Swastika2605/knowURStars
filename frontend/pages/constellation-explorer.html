@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Constellation Atlas — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/explorer.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+
+    <main class="container">
+      <div class="page-header">
+        <div class="eyebrow">IAU Reference Atlas</div>
+        <h1 class="page-title">Constellation Explorer</h1>
+        <p class="page-subtitle">
+          Browse major constellations with J2000 Hipparcos coordinates, asterism geometry, hemisphere visibility, and star lore.
+        </p>
+      </div>
+
+      <div id="const-pill-rail" class="const-pill-rail" aria-label="Quick constellation selector"></div>
+
+      <div class="explorer-split">
+        <section class="glass-card" style="padding:1rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.65rem;margin-bottom:0.85rem;">
+            <select id="constellation-select" class="select" style="max-width:290px;" aria-label="Select constellation"></select>
+            <div style="display:flex;gap:0.55rem;align-items:center;">
+              <label class="toggle-chip"><input type="checkbox" id="const-show-lines" checked /> Stick Lines</label>
+              <label class="toggle-chip"><input type="checkbox" id="const-show-labels" checked /> Labels</label>
+            </div>
+          </div>
+          <div class="constellation-canvas-box observatory-frame">
+            <canvas id="constellation-canvas"></canvas>
+          </div>
+        </section>
+
+        <aside class="glass-card sticky-panel" id="constellation-info-panel">
+          <h2 id="const-title" style="margin-top:0;">Select Constellation</h2>
+          <div id="const-meta"></div>
+          <h3 style="margin-top:1.15rem;margin-bottom:0.45rem;">Anchor Stars</h3>
+          <div id="const-stars-list"></div>
+        </aside>
+      </div>
+    </main>
+
+    <div id="site-footer-mount"></div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/constellation.js"></script>
+</body>
+</html>

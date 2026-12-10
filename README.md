@@ -1,0 +1,161 @@
+# knowUR.STARS
+
+### *Look Up. Discover. Know Your Stars.*
+
+A full-stack **Astronomical Discovery & Data Engineering Platform** combining computer vision, astronomical plate solving, real-time WebSocket camera exploration, and a Medallion (Bronze / Silver / Gold) astronomical data engineering pipeline powered by **ESA Gaia DR3**, **Hipparcos (I/239)**, and **CDS SIMBAD**.
+
+---
+
+## 1. Problem Statement & Objectives
+
+Conventional stargazing apps treat celestial identification as an opaque lookup without exposing how astronomical data is ingested, cleaned, cross-matched across epochs, or validated. **knowUR.STARS** bridges both worlds through two interconnected systems:
+
+1. **System A — Astronomical Discovery Platform**:
+   - Upload night-sky photographs (`JPG`, `JPEG`, `PNG`, `WebP`) with drag-and-drop and progress tracking.
+   - Assess 7 objective image quality metrics (resolution, sharpness, MAD noise, background brightness, contrast, star visibility, motion-blur anisotropy) prior to identification.
+   - Apply astronomy-safe image enhancement (sky-gradient flattening, bilateral denoising, CLAHE, unsharp masking, optional PyTorch residual restoration) while preserving original files, measuring centroid drift, and flagging artefact risks.
+   - Detect point sources with OpenCV sub-pixel centroiding and PSF roundness/SNR filtering.
+   - Solve star patterns via scale- and rotation-invariant triangle invariants + gnomonic (`TAN`) plate solving against J2000 reference constellations.
+   - Explore the sky live via browser camera + WebSockets with smart camera-quality monitoring and adaptive frame sampling (live footage is processed in volatile memory only).
+   - Inspect individual catalogued stars, constellations, observation history, and an Astronomy Learning Centre.
+
+2. **System B — Astronomical Data Engineering Platform**:
+   - Automated TAP/ADQL ingestion from **Gaia DR3**, **Hipparcos (I/239)**, and **SIMBAD** with retries, backoff, and rate-limit politeness.
+   - **Medallion Architecture**:
+     - **Bronze**: Immutable raw CSV snapshots with SHA-256 checksums and metadata JSON sidecars.
+     - **Silver**: Cleaned, standardized, J2000 proper-motion-propagated, deduplicated **Parquet** datasets with automated data quality gates.
+     - **Gold**: Cross-catalogue integrated **Parquet** + analytical warehouse (`dim_*` and `fact_*` tables) preserving original identifiers (`gaia_source_id`, `hip_id`, `simbad_main_id`) and cross-match provenance (`star_cross_matches`).
+   - Incremental checkpointing (`ingestion_checkpoints`), Apache Airflow DAGs, PySpark distributed processing modules, and SQL-backed Astronomical Data Insights.
+
+---
+
+## 2. System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Sources["Astronomical Data Sources (TAP/ADQL)"]
+        G["ESA Gaia DR3"]
+        H["Hipparcos I/239"]
+        S["CDS SIMBAD"]
+    end
+
+    subgraph SystemB["System B: Data Engineering Platform"]
+        B["Bronze Layer (Immutable CSV + SHA-256)"]
+        Si["Silver Layer (Cleaned J2000 Parquet + DQ Gate)"]
+        Go["Gold Layer (Integrated Parquet + Cross-Matches)"]
+        WH[("Analytical Warehouse (dim_* / fact_*)")]
+        AF["Airflow DAGs & PySpark Jobs"]
+    end
+
+    subgraph SystemA["System A: Astronomical Discovery Platform"]
+        FE["HTML5 / CSS3 / Vanilla JS / Canvas / SVG"]
+        API["FastAPI REST & WebSocket Server"]
+        CV["Quality -> Enhancement -> Star Detection -> Plate Solver"]
+        APPDB[("Operational DB (Users & Observations)")]
+    end
+
+    G --> B
+    H --> B
+    S --> B
+    B --> Si --> Go --> WH
+    AF -. orchestrates .-> B
+    AF -. orchestrates .-> Si
+    AF -. orchestrates .-> Go
+    FE <--> API
+    API <--> CV
+    CV <--> WH
+    API <--> APPDB
+    API <--> WH
+```
+
+---
+
+## 3. Technology Stack & Architectural Decisions
+
+| Layer | Technology | Rationale |
+|---|---|---|
+| **Frontend** | HTML5, CSS3, Vanilla JS, Canvas API, SVG, Fetch, WebSockets | Zero-framework architecture per project specification; full low-level control over star overlays, zoom/pan, and live camera canvas rendering. |
+| **Backend** | Python 3.14, FastAPI, Pydantic v2, Uvicorn, WebSockets | High-performance async REST + WebSocket APIs with strict schema validation and automatic OpenAPI docs. |
+| **CV & AI** | OpenCV, Pillow, SciPy (`cKDTree`), NumPy, PyTorch | Deterministic classical astronomical CV first (background flattening, MAD noise, sub-pixel centroiding, triangle matching) with bounded PyTorch residual restoration. |
+| **Data Engineering** | Pandas, PyArrow (Parquet), SQLAlchemy, PySpark, Apache Airflow | Columnar Snappy Parquet for analytical storage; cKDTree proper-motion-aware cross-matching; Airflow DAGs & PySpark jobs ready for cluster/Docker scale-out. |
+| **Databases** | SQLite (local zero-config dev) / PostgreSQL + PostGIS (Docker/prod) | Logically separated operational (`users`, `user_observations`) and warehouse (`dim_*`, `fact_*`) databases; PostGIS GIST spatial indexing DDL included in `data_engineering/warehouse/`. |
+
+> **Runtime Honesty Note**: In local development without Docker/PostgreSQL/Java/Airflow daemons installed, the application executes using SQLite operational/warehouse databases and Pandas/PyArrow in-process ETL while keeping PostgreSQL+PostGIS schemas, Airflow DAG definitions, and PySpark modules ready for containerized deployment (`docker-compose.yml`).
+
+---
+
+## 4. Data Sources & Attribution
+
+- **ESA Gaia DR3** (`https://gea.esac.esa.int/tap-server/tap/sync`, table `gaiadr3.gaia_source`): Reference epoch J2016.0. Attribution: European Space Agency (ESA) mission Gaia, processed by DPAC.
+- **Hipparcos Main Catalogue** (ESA 1997, I/239, `public.hipparcos`): Reference epoch J1991.25. Attribution: ESA SP-1200 / CDS VizieR.
+- **CDS SIMBAD** (`https://simbad.cfa.harvard.edu/simbad/sim-tap/sync`): Reference epoch J2000.0. Attribution: Wenger et al. 2000, A&AS 143, 9, CDS Strasbourg.
+- **IAU Constellation Patterns** (`backend/data/constellations.json`): Authentic J2000 bright-star stick-figure coordinates and Hipparcos identifiers.
+
+---
+
+## 5. Computer Vision & Plate-Solving Workflow
+
+1. **Image Quality Assessment** (`backend/services/quality_assessment.py`): Evaluates resolution, Laplacian sharpness, MAD noise $\sigma$, sky background median, P99.5–P10 contrast, preliminary star peaks, and PSF anisotropy.
+2. **Optional Image Enhancement** (`backend/services/image_enhancement.py`): Applies bilateral denoising, morphological sky-background flattening, L-channel CLAHE, mild unsharp sharpening, and optional PyTorch residual restoration (`backend/models/image_restoration.py`). Measures centroid drift and flags new unverified peaks.
+3. **Star Detection & Filtering** (`backend/services/star_detection.py`, `star_filtering.py`): Extracts sub-pixel intensity-weighted centroids, FWHM, SNR, and PSF radial symmetry (`evaluate_psf_symmetry`), rejecting hot pixels and low-SNR noise.
+4. **Constellation Identification & Plate Solving** (`backend/services/pattern_matching.py`, `plate_solver.py`): Projects reference constellation stars onto a gnomonic tangent plane, matches scale- and rotation-invariant triangle side ratios $(s_1/s_3, s_2/s_3)$ via `cKDTree`, fits a 2D similarity transform, converts pixel coordinates back to J2000 $(\alpha, \delta)$, and links stars to `dim_star`.
+5. **Separated Confidences** (`backend/services/confidence_calculation.py`): Reports **Image Quality Score** (0–100), **Star Detection Confidence** (0–1), and **Constellation Match Confidence** (0–1) independently.
+
+---
+
+## 6. Installation & Quick Start
+
+```bash
+# 1. Create and activate virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Configure environment
+cp .env.example .env
+
+# 4. Ingest real astronomical data (Gaia DR3, Hipparcos, SIMBAD) & build Bronze/Silver/Gold warehouse
+python scripts/run_etl.py --mode full
+
+# 5. Start the FastAPI + Frontend server
+uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Open `http://127.0.0.1:8000` in your browser. Interactive API docs are available at `http://127.0.0.1:8000/docs`.
+
+### Docker Compose (PostgreSQL + PostGIS + Airflow)
+```bash
+docker compose up -d
+```
+
+---
+
+## 7. Key API Endpoints
+
+| Method & Path | Purpose |
+|---|---|
+| `GET /api/health` | Service health & active database engine |
+| `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | JWT + bcrypt authentication |
+| `POST /api/images/upload` | Upload & validate image + run quality assessment |
+| `POST /api/enhance` | Enhance photograph + compare before/after quality & centroid drift |
+| `POST /api/stars/detect/{observation_id}` | Detect & filter stars |
+| `POST /api/constellations/identify/{observation_id}` | Run triangle pattern matching & plate solver |
+| `WS /ws/live-sky` | Real-time WebSocket live camera frame quality & sky overlay |
+| `GET /api/explorer/stars`, `GET /api/explorer/stars/{star_id}` | Search Gold star catalogue & cross-match provenance |
+| `GET /api/explorer/constellations` | List IAU constellations & J2000 patterns |
+| `GET /api/history`, `DELETE /api/history/{observation_id}` | Observation archive management |
+| `GET /api/analytics/overview` | Live SQL astronomical insights |
+| `GET /api/pipeline/status`, `POST /api/pipeline/run` | Internal pipeline execution status & ETL trigger |
+
+---
+
+## 8. Running Tests
+
+```bash
+python scripts/prepare_dataset.py
+pytest -v
+```
+
+Test suites cover image quality assessment, image enhancement centroid preservation, sub-pixel star detection & hot-pixel rejection, multi-FOV/rotation constellation plate solving, Bronze ingestion & checksums, Silver cleaning/epoch propagation/incremental skipping, data quality checks, multi-catalogue cross-matching, and end-to-end FastAPI API flows.

@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+*.pem
+*.key
+
+# Runtime data & local storage
+uploads/*
+!uploads/.gitkeep
+storage/bronze/*
+storage/silver/*
+storage/gold/*
+!storage/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+
+# Airflow logs & runtime
+airflow/logs/
+airflow/airflow.db
+airflow/webserver_config.py
+
+# OS & IDE
+.DS_Store
+.vscode/
+.idea/
+
+# SQLite runtime sidecar files
+*.db-shm
+*.db-wal
+*.sqlite-shm
+*.sqlite-wal

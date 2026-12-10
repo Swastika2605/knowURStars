@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload Night-Sky Photograph — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css?v=6" />
+  <link rel="stylesheet" href="/css/upload.css?v=3" />
+  <link rel="stylesheet" href="/css/responsive.css?v=6" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+
+    <main class="container">
+      <div class="page-header">
+        <div class="eyebrow">Astrometric Image Pipeline</div>
+        <h1 class="page-title">Upload Night-Sky Photograph</h1>
+        <p class="page-subtitle">
+          Drop, browse, or paste (<kbd class="mono">Ctrl/⌘+V</kbd>) any night-sky frame. Optical quality assessment starts automatically before star detection and geometric plate solving.
+        </p>
+      </div>
+
+      <div class="workflow-stepper" aria-label="Identification workflow">
+        <div class="step-pill active" id="step-1-pill">
+          <span class="step-num" id="step-1-num">1</span>
+          <span>Select Night-Sky Frame</span>
+        </div>
+        <div class="step-pill" id="step-2-pill">
+          <span class="step-num" id="step-2-num">2</span>
+          <span>Optical Quality Gate</span>
+        </div>
+        <div class="step-pill" id="step-3-pill">
+          <span class="step-num" id="step-3-num">3</span>
+          <span>Enhance &amp; Plate Solve</span>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <section class="glass-card" id="frame-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.85rem;">
+            <h2 style="margin:0;">1. Night-Sky Frame</h2>
+            <span id="frame-status-badge" class="badge badge-info hidden">Ready</span>
+          </div>
+
+          <div id="drop-zone" class="drop-zone observatory-frame" tabindex="0">
+            <input id="file-input" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6" style="margin:0 auto 0.7rem;">
+              <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
+              <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+            </svg>
+            <p style="font-weight: 600; margin: 0 0 0.3rem;">Drag &amp; drop, browse, or paste a photograph</p>
+            <p class="page-subtitle" style="font-size: 0.84rem; margin: 0 auto 1rem;">
+              JPG, JPEG, PNG, or WebP · Up to 20 MB · Auto-assesses on selection
+            </p>
+            <button id="browse-btn" class="btn btn-primary btn-sm" type="button">Choose Photograph</button>
+          </div>
+
+          <div id="upload-error" class="alert alert-error hidden" style="margin-top: 0.9rem;"></div>
+
+          <div id="preview-section" class="hidden">
+            <div id="preview-wrap" class="preview-box observatory-frame">
+              <img id="preview-img" alt="Selected night-sky preview" />
+              <div id="preview-scan-overlay" class="preview-scan-overlay hidden">
+                <div class="preview-scan-line"></div>
+                <span class="spinner"></span>
+                <span id="scan-status-text" class="mono" style="font-size:0.78rem;color:var(--accent-cyan);">Analyzing optical quality...</span>
+              </div>
+            </div>
+
+            <div class="preview-toolbar" id="preview-toolbar">
+              <div class="file-meta-pill">
+                <span class="file-meta-name" id="file-meta-name">—</span>
+                <span class="mono" id="file-meta-dims" style="font-size:0.72rem;color:var(--text-muted);">—</span>
+              </div>
+              <div style="display:flex;gap:0.45rem;">
+                <button id="change-photo-btn" class="btn btn-secondary btn-sm" type="button">Change Photo</button>
+                <button id="clear-photo-btn" class="btn btn-secondary btn-sm" type="button">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="progress-wrap" class="hidden">
+            <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+            <div id="progress-label" class="mono" style="color: var(--text-muted);font-size:0.76rem;">Uploading...</div>
+          </div>
+
+          <div id="identify-action-bar" class="identify-action-bar hidden">
+            <div>
+              <div style="font-size:0.84rem;font-weight:600;color:var(--text-primary);">Ready for Plate Solving</div>
+              <div id="identify-target-hint" class="mono" style="font-size:0.72rem;color:var(--text-muted);">
+                Will match original frame against Gaia &amp; Hipparcos
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+              <button id="jump-enhance-btn" class="btn btn-secondary btn-sm" type="button">Enhance First ↓</button>
+              <button id="identify-btn" class="btn btn-primary" type="button">Detect Stars &amp; Identify Constellation →</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="glass-card" id="quality-panel-card">
+          <h2 style="margin-top:0;">2. Optical Quality Report</h2>
+          <div id="quality-placeholder" class="page-subtitle" style="font-size:0.9rem;">
+            Select a night-sky frame to automatically inspect resolution, stellar PSF sharpness, noise floor, sky glow, contrast, visible stars, and camera shake.
+          </div>
+          <div id="quality-report-panel" class="hidden"></div>
+        </section>
+      </div>
+
+      <section id="enhancement-section" class="glass-card hidden" style="margin-top: 1.4rem;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+          <div>
+            <h2 style="margin: 0 0 0.25rem;">3. Optional Astronomical Enhancement</h2>
+            <p class="page-subtitle" style="font-size: 0.86rem;">
+              Preserve your raw image while testing noise reduction, sky flattening, and contrast stretch. Compare interactively before identifying.
+            </p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
+            <label class="toggle-chip"><input type="checkbox" id="opt-denoise" checked /> Denoise</label>
+            <label class="toggle-chip"><input type="checkbox" id="opt-bg" checked /> Flatten Sky</label>
+            <label class="toggle-chip"><input type="checkbox" id="opt-clahe" checked /> CLAHE Stretch</label>
+            <label class="toggle-chip"><input type="checkbox" id="opt-neural" /> PyTorch PSF Deconv</label>
+            <button id="enhance-btn" class="btn btn-primary btn-sm" type="button">Enhance &amp; Re-Assess</button>
+          </div>
+        </div>
+        <div id="enhancement-result" class="hidden"></div>
+      </section>
+    </main>
+
+    <div id="site-footer-mount"></div>
+  </div>
+
+  <script type="module" src="/js/main.js?v=6"></script>
+  <script type="module" src="/js/upload.js?v=4"></script>
+</body>
+</html>

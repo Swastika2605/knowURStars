@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Observations — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+    <main class="container">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div class="eyebrow">Observation Log</div>
+          <h1 class="page-title">My Observations</h1>
+          <p class="page-subtitle" id="history-subtitle">
+            Review uploaded sky photographs, quality assessments, detected stars, and constellation identifications.
+          </p>
+        </div>
+        <a href="/pages/upload.html" class="btn btn-primary btn-sm">+ New Observation</a>
+      </div>
+
+      <section class="glass-card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Preview</th>
+                <th>Filename &amp; Timestamp</th>
+                <th>Quality</th>
+                <th>Detected Stars</th>
+                <th>Identified Constellation</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <div id="site-footer-mount"></div>
+  </div>
+  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/history.js"></script>
+</body>
+</html>

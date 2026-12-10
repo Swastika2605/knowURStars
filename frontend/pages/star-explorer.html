@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Star Explorer — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/explorer.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+
+    <main class="container">
+      <div class="page-header">
+        <div class="eyebrow">Gaia DR3 · Hipparcos · SIMBAD</div>
+        <h1 class="page-title">Individual Star Explorer</h1>
+        <p class="page-subtitle">
+          Inspect catalogued stars with preserved source identifiers, J2000 coordinates, parallax distances, and cross-catalogue provenance. Unmeasured fields are marked Unavailable.
+        </p>
+      </div>
+
+      <section class="glass-card filter-bar">
+        <div>
+          <label class="field-label" for="star-search">Search Star or Identifier</label>
+          <input id="star-search" class="input" type="text" placeholder="e.g. Sirius, Vega, HIP 27989, Gaia DR3..." />
+        </div>
+        <div>
+          <label class="field-label" for="star-cat">Catalogue</label>
+          <select id="star-cat" class="select">
+            <option value="">All Catalogues</option>
+            <option value="hipparcos">Hipparcos (I/239)</option>
+            <option value="gaia_dr3">Gaia DR3</option>
+            <option value="simbad">SIMBAD</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="star-spec">Spectral Class</label>
+          <select id="star-spec" class="select">
+            <option value="">All Classes</option>
+            <option value="O">O (Blue Giant)</option>
+            <option value="B">B (Blue-White)</option>
+            <option value="A">A (White)</option>
+            <option value="F">F (Yellow-White)</option>
+            <option value="G">G (Solar Yellow)</option>
+            <option value="K">K (Orange)</option>
+            <option value="M">M (Red)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="star-mag">Brightness Limit</label>
+          <select id="star-mag" class="select">
+            <option value="">Any Magnitude</option>
+            <option value="2.0">≤ 2.0 (Brilliant)</option>
+            <option value="4.0">≤ 4.0 (Bright)</option>
+            <option value="6.0">≤ 6.0 (Naked-Eye)</option>
+          </select>
+        </div>
+        <button id="star-filter-btn" class="btn btn-primary" type="button">Search</button>
+      </section>
+
+      <div class="explorer-split">
+        <section class="glass-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+            <h2 style="margin:0;">Catalogued Stars</h2>
+            <span id="stars-total-badge" class="badge badge-info">— stars</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name / Primary ID</th>
+                  <th>Catalogue</th>
+                  <th>RA / Dec (J2000)</th>
+                  <th>Mag</th>
+                  <th>Dist (ly)</th>
+                  <th>Spectral</th>
+                </tr>
+              </thead>
+              <tbody id="stars-table-body"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">
+            <button id="prev-page-btn" class="btn btn-secondary btn-sm" type="button">← Previous</button>
+            <span id="page-indicator" class="mono" style="color:var(--text-muted);">Page 1</span>
+            <button id="next-page-btn" class="btn btn-secondary btn-sm" type="button">Next →</button>
+          </div>
+        </section>
+
+        <aside class="glass-card sticky-panel" id="star-detail-panel">
+          <h2 style="margin-top:0;">Star Record &amp; Provenance</h2>
+          <div id="star-detail-content" class="page-subtitle" style="font-size:0.88rem;">
+            Select any star row to inspect its Gaia DR3, Hipparcos, and SIMBAD identifiers, parallax, proper motion, and cross-match provenance.
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <div id="site-footer-mount"></div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/star-explorer.js"></script>
+</body>
+</html>

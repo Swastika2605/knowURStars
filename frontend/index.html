@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>knowUR.STARS — Look Up. Discover. Know Your Stars.</title>
+  <link rel="stylesheet" href="/css/style.css?v=8" />
+  <link rel="stylesheet" href="/css/home.css?v=8" />
+  <link rel="stylesheet" href="/css/responsive.css?v=8" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+
+    <!-- Full-Bleed Celestial Dome Hero -->
+    <section class="sky-dome-hero">
+      <canvas id="hero-sky-canvas" aria-hidden="true"></canvas>
+      <div class="sky-dome-scrim" aria-hidden="true"></div>
+
+      <div class="hero-foreground">
+        <div class="hero-editorial">
+          <div class="hero-kicker">Look Up · Discover · Know Your Stars</div>
+          <h1 class="hero-headline">
+            There’s an entire <em>universe</em> above you. Let’s explore it.
+          </h1>
+          <p class="hero-copy">
+            Discover stars, identify constellations and explore the mysteries of the night sky
+            through the power of computer vision, artificial intelligence and astronomical data.
+          </p>
+          <div class="hero-actions">
+            <a href="/pages/upload.html" class="btn btn-primary">Identify a Photograph</a>
+            <a href="/pages/live-sky.html" class="btn btn-secondary">Launch Live Sky Camera</a>
+          </div>
+        </div>
+
+        <div class="hero-right-hud">
+          <div class="sky-dome-controls">
+            <button type="button" class="dome-ctrl-btn active" id="btn-toggle-orbit">⟳ Auto-Orbit</button>
+            <button type="button" class="dome-ctrl-btn active" id="btn-toggle-grid">⊞ Sphere Grid</button>
+            <span class="dome-drag-hint">Drag sky sphere · Click any star</span>
+          </div>
+          <div class="sky-target-readout">
+            <div class="kpi-label" id="hero-readout-eyebrow" style="margin-bottom:0.25rem;">Featured Constellation</div>
+            <div class="sky-target-name" id="hero-constellation-label">Orion (Ori)</div>
+            <div class="sky-target-meta" id="hero-coords-label">The Hunter · RA 83.8° · Dec +5.4°</div>
+            <div class="sky-slew-status" id="hero-slew-status">J2000 CELESTIAL SPHERE · LOCKED</div>
+            <button type="button" class="star-reset-btn hidden" id="btn-reset-star-lock">← Return to Constellation</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-ephemeris-bar">
+        <div class="ephemeris-pills" id="hero-constellation-pills" aria-label="Select featured constellation"></div>
+        <div class="ephemeris-telemetry" id="hero-live-stats">
+          <span><strong id="stat-stars-count">—</strong> Catalogued Stars</span>
+          <span><strong id="stat-cross-count">—</strong> Cross-Matches</span>
+          <span><strong id="stat-obs-count">—</strong> Sky Observations</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Spectral Star Forge -->
+    <section class="spectral-forge-section reveal-on-scroll">
+      <div class="exhibition-head" style="margin-bottom:1.25rem;">
+        <div>
+          <div class="eyebrow">Stellar Physics Interactive</div>
+          <h2 class="exhibition-title">Spectral Class Observatory</h2>
+        </div>
+        <p class="page-subtitle" style="max-width:480px;font-size:0.88rem;">
+          Inspect live photosphere temperature, corona colour, and optical absorption lines paired with real stars from Gaia DR3, Hipparcos &amp; SIMBAD.
+        </p>
+      </div>
+
+      <div class="spectral-forge-frame">
+        <div class="spectral-stage">
+          <canvas id="spectral-star-canvas" aria-label="Interactive stellar photosphere simulation"></canvas>
+          <div class="spectral-stage-hud">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;font-family:var(--font-mono);font-size:0.68rem;color:var(--text-secondary);">
+              <span id="spectral-hud-class">CLASS B · BLUE-WHITE GIANT</span>
+              <span id="spectral-hud-kelvin">~12,100 K</span>
+            </div>
+            <div class="spectral-rainbow-bar" title="Fraunhofer optical absorption spectrum"></div>
+          </div>
+        </div>
+
+        <div class="spectral-controls">
+          <div>
+            <div class="kpi-label" style="margin-bottom:0.65rem;">Select Morgan–Keenan Spectral Class</div>
+            <div class="spectral-class-tabs" id="spectral-class-tabs" role="tablist">
+              <button type="button" class="spectral-pill" data-spec="O" style="--spec-color:#60a5fa;"><span class="spectral-dot"></span><strong>O</strong><span style="font-size:0.62rem;color:var(--text-muted);">33,000K</span></button>
+              <button type="button" class="spectral-pill active" data-spec="B" style="--spec-color:#93c5fd;"><span class="spectral-dot"></span><strong>B</strong><span style="font-size:0.62rem;color:var(--text-muted);">18,000K</span></button>
+              <button type="button" class="spectral-pill" data-spec="A" style="--spec-color:#e0f2fe;"><span class="spectral-dot"></span><strong>A</strong><span style="font-size:0.62rem;color:var(--text-muted);">9,200K</span></button>
+              <button type="button" class="spectral-pill" data-spec="F" style="--spec-color:#fef9c3;"><span class="spectral-dot"></span><strong>F</strong><span style="font-size:0.62rem;color:var(--text-muted);">6,800K</span></button>
+              <button type="button" class="spectral-pill" data-spec="G" style="--spec-color:#fde047;"><span class="spectral-dot"></span><strong>G</strong><span style="font-size:0.62rem;color:var(--text-muted);">5,780K</span></button>
+              <button type="button" class="spectral-pill" data-spec="K" style="--spec-color:#fb923c;"><span class="spectral-dot"></span><strong>K</strong><span style="font-size:0.62rem;color:var(--text-muted);">4,400K</span></button>
+              <button type="button" class="spectral-pill" data-spec="M" style="--spec-color:#f87171;"><span class="spectral-dot"></span><strong>M</strong><span style="font-size:0.62rem;color:var(--text-muted);">3,150K</span></button>
+            </div>
+          </div>
+
+          <div class="spectral-metrics-grid">
+            <div>
+              <div class="spectral-metric-label">Photosphere Temp</div>
+              <div class="spectral-metric-value" id="spectral-temp-val">18,000 K</div>
+            </div>
+            <div>
+              <div class="spectral-metric-label">Peak Chromaticity</div>
+              <div class="spectral-metric-value" id="spectral-color-val">Blue-White</div>
+            </div>
+            <div>
+              <div class="spectral-metric-label">Typical Luminosity</div>
+              <div class="spectral-metric-value" id="spectral-lum-val">800 – 25k L☉</div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;">
+              <span class="kpi-label">Real Gold-Warehouse Stars in This Class</span>
+              <a href="/pages/star-explorer.html" class="mono" style="font-size:0.7rem;color:var(--accent-cyan);">View All →</a>
+            </div>
+            <div class="spectral-matches-grid" id="spectral-star-matches">
+              <div class="mono" style="font-size:0.74rem;color:var(--text-muted);">Querying astronomical warehouse...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architectural Hairline Exhibition Matrix -->
+    <section class="exhibition-section">
+      <div class="exhibition-head reveal-on-scroll">
+        <div>
+          <div class="eyebrow">Observatory Index</div>
+          <h2 class="exhibition-title">Instruments &amp; Celestial Archives</h2>
+        </div>
+        <p class="page-subtitle" style="max-width:460px;font-size:0.88rem;">
+          Backed by ESA Gaia DR3, Hipparcos (I/239), and CDS SIMBAD catalogues with geometric plate solving.
+        </p>
+      </div>
+
+      <div class="hairline-matrix matrix-row-2 reveal-on-scroll">
+        <a href="/pages/upload.html" class="matrix-cell">
+          <div>
+            <div class="matrix-top">
+              <span class="matrix-index">01 / ASTROMETRY</span>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8c476" stroke-width="1.4">
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" />
+                <circle cx="12" cy="12" r="2" fill="#e8c476" />
+              </svg>
+            </div>
+            <h3 class="matrix-cell-title">Night-Sky Photograph Plate Solver</h3>
+            <p class="matrix-cell-desc">
+              Evaluate PSF focus, sensor noise, sky glow, and star trails before solving scale- and rotation-invariant asterism triangles against J2000 reference stars.
+            </p>
+            <div class="instrument-kinetic-bar" aria-hidden="true">
+              <div class="scan-beam"></div>
+              <span style="color:var(--accent-starlight);position:relative;z-index:1;">PSF · FWHM · ASTROMETRY SOLVER</span>
+              <span style="position:relative;z-index:1;">J2000 LOCK</span>
+            </div>
+          </div>
+          <span class="matrix-cta">Open Photo Analyzer →</span>
+        </a>
+
+        <a href="/pages/live-sky.html" class="matrix-cell">
+          <div>
+            <div class="matrix-top">
+              <span class="matrix-index">02 / LIVE TELEMETRY</span>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.4">
+                <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+            <h3 class="matrix-cell-title">Live Sky Camera HUD</h3>
+            <p class="matrix-cell-desc">
+              Stream live camera frames over WebSockets with smart steadiness, blur, and lens-obstruction alerts plus volatile-memory-only constellation overlays.
+            </p>
+            <div class="instrument-kinetic-bar" aria-hidden="true">
+              <span style="display:inline-flex;align-items:center;gap:0.65rem;color:var(--accent-cyan);">
+                <span class="radar-pulse-dot"></span> WEBSOCKET HUD STREAM
+              </span>
+              <span>VOLATILE RAM</span>
+            </div>
+          </div>
+          <span class="matrix-cta">Launch Live Sky →</span>
+        </a>
+      </div>
+
+      <div class="hairline-matrix matrix-row-4 reveal-on-scroll">
+        <a href="/pages/star-explorer.html" class="matrix-cell compact">
+          <div>
+            <div class="matrix-top">
+              <span class="matrix-index">03 / CATALOGUE</span>
+            </div>
+            <h3 class="matrix-cell-title">Star Explorer</h3>
+            <p class="matrix-cell-desc">
+              Search Gaia DR3, Hipparcos &amp; SIMBAD records with parallax distances and spectral classes.
+            </p>
+          </div>
+          <span class="matrix-cta">Browse Stars →</span>
+        </a>
+
+        <a href="/pages/constellation-explorer.html" class="matrix-cell compact">
+          <div>
+            <div class="matrix-top">
+              <span class="matrix-index">04 / ATLAS</span>
+            </div>
+            <h3 class="matrix-cell-title">Constellation Atlas</h3>
+            <p class="matrix-cell-desc">
+              Inspect interactive J2000 stick figures, hemisphere visibility, and key anchor stars.
+            </p>
+          </div>
+          <span class="matrix-cta">Open Atlas →</span>
+        </a>
+
+        <a href="/pages/learning.html" class="matrix-cell compact">
+          <div>
+            <div class="matrix-top">
+              <span class="matrix-index">05 / ACADEMY</span>
+            </div>
+            <h3 class="matrix-cell-title">Learning Centre</h3>
+            <p class="matrix-cell-desc">
+              Plain-English guide to reading pixels, RA/Dec, SNR, FWHM, magnitude, and artefact risk.
+            </p>
+          </div>
+          <span class="matrix-cta">Explore Academy →</span>
+        </a>
+
+        <a href="/pages/data-insights.html" class="matrix-cell compact">
+          <div>
+            <div class="matrix-top">
+              <span class="matrix-index">06 / ANALYTICS</span>
+            </div>
+            <h3 class="matrix-cell-title">Data Insights</h3>
+            <p class="matrix-cell-desc">
+              Explore stellar magnitude distributions, distances in parsecs, and sky observation trends.
+            </p>
+          </div>
+          <span class="matrix-cta">View Insights →</span>
+        </a>
+      </div>
+    </section>
+
+    <div id="site-footer-mount"></div>
+  </div>
+
+  <script type="module" src="/js/main.js?v=8"></script>
+  <script type="module" src="/js/home-canvas.js?v=9"></script>
+</body>
+</html>
