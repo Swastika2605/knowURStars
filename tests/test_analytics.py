@@ -5,8 +5,11 @@ import uuid
 from datetime import date
 import cv2
 from fastapi.testclient import TestClient
+import pytest
 
+from backend.config import settings
 from backend.database import init_databases
+from backend import main as backend_main
 from backend.main import app
 from backend.routes.auth_routes import compute_age_from_birthday
 from backend.services.constellation_identification import load_constellations_reference
@@ -14,6 +17,26 @@ from scripts.prepare_dataset import render_constellation_sky_image
 
 init_databases()
 client = TestClient(app)
+
+
+def test_production_startup_does_not_run_database_ddl(monkeypatch):
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    monkeypatch.setattr(
+        backend_main,
+        "init_databases",
+        lambda: pytest.fail("production startup must not run database DDL"),
+    )
+    monkeypatch.setattr(
+        backend_main,
+        "app_session",
+        lambda: pytest.fail("production startup must not query observations"),
+    )
+
+    with TestClient(app) as production_client:
+        response = production_client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json()["environment"] == "production"
 
 
 def test_health_and_analytics_and_pipeline_endpoints():

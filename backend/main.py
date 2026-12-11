@@ -4,6 +4,7 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 import threading
 import time
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -35,22 +36,30 @@ from backend.routes import (
     star_routes,
 )
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings.ensure_directories()
-    init_databases()
-    with app_session() as db:
-        referenced_paths = {
-            path for (path,) in db.query(UserObservation.image_path).all()
-        }
-        referenced_paths.update(
-            path
-            for (path,) in db.query(UserObservation.enhanced_image_path)
-            .filter(UserObservation.enhanced_image_path.is_not(None))
-            .all()
-        )
-    cleanup_orphaned_uploads(referenced_paths=referenced_paths, max_age_hours=24)
+    if settings.APP_ENV.lower() == "production":
+        # Production schema setup can contend with live ETL and delay binding the
+        # web port past the platform health-check deadline. Apply schema changes
+        # as a separate deployment step; never run DDL as part of web startup.
+        logger.info("Skipping database DDL and upload cleanup during production startup")
+    else:
+        init_databases()
+        with app_session() as db:
+            referenced_paths = {
+                path for (path,) in db.query(UserObservation.image_path).all()
+            }
+            referenced_paths.update(
+                path
+                for (path,) in db.query(UserObservation.enhanced_image_path)
+                .filter(UserObservation.enhanced_image_path.is_not(None))
+                .all()
+            )
+        cleanup_orphaned_uploads(referenced_paths=referenced_paths, max_age_hours=24)
     yield
 
 
