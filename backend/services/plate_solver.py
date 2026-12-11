@@ -102,9 +102,6 @@ def annotate_detected_stars_with_plate(
         ds.ra_deg = round(ra_deg, 5)
         ds.dec_deg = round(dec_deg, 5)
 
-    if not catalogue_stars:
-        return detected_stars
-
     used_det_ids: set[int] = set()
     used_cat_indices: set[int] = set()
     used_hip_ids: set[int] = set()
@@ -114,9 +111,9 @@ def annotate_detected_stars_with_plate(
         int(c["hip_id"]): idx
         for idx, c in enumerate(catalogue_stars)
         if c.get("hip_id") is not None
-    }
+    } if catalogue_stars else {}
 
-    # 1. Lock in constellation pattern stars first (1-to-1)
+    # 1. Always lock in constellation pattern stars first (1-to-1), even if warehouse cache is empty
     if locked_pattern_matches:
         for ds in detected_stars:
             pm = locked_pattern_matches.get(ds.detection_id)
@@ -135,6 +132,9 @@ def annotate_detected_stars_with_plate(
                 used_cat_indices.add(cat_idx)
             used_det_ids.add(ds.detection_id)
             used_hip_ids.add(hip)
+
+    if not catalogue_stars:
+        return detected_stars
 
     # 2. Build KD-Tree for remaining unlinked detections -> strict 1-to-1 greedy assignment
     cat_vecs = celestial_to_unit_vectors(

@@ -13,7 +13,13 @@ import numpy as np
 
 from backend.config import settings
 from backend.schemas.image_schema import ImageQualityReport, QualityMetricDetail
-from backend.services.image_processing import estimate_noise_mad, estimate_sky_background
+from backend.services.image_processing import (
+    compute_gradient_fields,
+    compute_structural_edge_mask,
+    estimate_noise_mad,
+    estimate_sky_background,
+    is_isolated_point_source,
+)
 from backend.utils.image_utils import resize_for_processing, to_grayscale_float
 
 
@@ -40,8 +46,13 @@ def _load_calibrated_thresholds() -> Dict[str, float]:
     }
 
 
-def _analyze_star_psfs(gray_float: np.ndarray, noise_sigma: float) -> Tuple[int, float, float]:
-    """Count point sources and measure median PSF FWHM (px) and motion anisotropy."""
+def _analyze_star_psfs(
+    gray_float: np.ndarray, noise_sigma: float, long_edge_mask: np.ndarray | None = None
+) -> Tuple[int, float, float]:
+    """Count true isolated point sources and measure median PSF FWHM (px) and motion anisotropy."""
+    if long_edge_mask is None:
+        long_edge_mask, _ = compute_structural_edge_mask(gray_float)
+    gx, gy = compute_gradient_fields(gray_float)
     bg = estimate_sky_background(gray_float, kernel_size=41)
     sub = np.maximum(0.0, gray_float - bg)
     threshold = max(0.04, 5.0 * max(noise_sigma, 0.005))
@@ -49,12 +60,26 @@ def _analyze_star_psfs(gray_float: np.ndarray, noise_sigma: float) -> Tuple[int,
     smooth = cv2.GaussianBlur(sub, (3, 3), 0.7)
     dilated = cv2.dilate(smooth, np.ones((7, 7), np.uint8))
     peaks_mask = (smooth == dilated) & (smooth > threshold)
-    ys, xs = np.where(peaks_mask)
-    peak_count = int(len(xs))
+    raw_ys, raw_xs = np.where(peaks_mask)
+
+    eff_noise = max(noise_sigma, 0.004)
+    valid_coords: List[Tuple[int, int]] = []
+    for y, x in zip(raw_ys, raw_xs):
+        py, px = int(y), int(x)
+        if not is_isolated_point_source(
+            gray_float, gx, gy, py, px, eff_noise, long_edge_mask=long_edge_mask
+        ):
+            continue
+        if any(math.hypot(px - ax, py - ay) < 6 for ay, ax in valid_coords):
+            continue
+        valid_coords.append((py, px))
+    peak_count = len(valid_coords)
 
     if peak_count == 0:
         return 0, 12.0, 1.0
 
+    ys = np.array([pt[0] for pt in valid_coords])
+    xs = np.array([pt[1] for pt in valid_coords])
     vals = smooth[ys, xs]
     top_idx = np.argsort(vals)[::-1][:12]
     fwhms: List[float] = []
@@ -88,8 +113,10 @@ def _analyze_star_psfs(gray_float: np.ndarray, noise_sigma: float) -> Tuple[int,
 
 
 def is_night_sky_image(img_bgr: np.ndarray) -> Tuple[bool, float, float]:
-    """Check whether image satisfies basic night-sky radiometry and sparse point-source structure.
+    """Require dark-sky radiometry plus a distributed, point-like stellar field.
 
+    Darkness alone is insufficient: valid isolated peaks must span a two-dimensional
+    area of the frame, rejecting many horizon-light, wire, and dark-texture patterns.
     Returns (is_night_sky, bg_median, dark_sky_fraction).
     """
     work_bgr, _ = resize_for_processing(img_bgr, max_dim=800)
@@ -98,10 +125,45 @@ def is_night_sky_image(img_bgr: np.ndarray) -> Tuple[bool, float, float]:
     dark_sky_fraction = float((gray < 0.45).mean())
     bg_est = estimate_sky_background(gray, kernel_size=41)
     bright_clutter_fraction = float((np.maximum(0.0, gray - bg_est) > 0.08).mean())
+    long_edge_mask, long_edge_fraction = compute_structural_edge_mask(gray)
+    noise_sigma = max(estimate_noise_mad(gray), 0.004)
+
+    # A few bright pixels along a roof or wire do not establish a usable star field.
+    # Require at least four isolated point sources with meaningful spread in both axes.
+    gx, gy = compute_gradient_fields(gray)
+    bg_subtracted = np.maximum(0.0, gray - bg_est)
+    smooth = cv2.GaussianBlur(bg_subtracted, (3, 3), 0.7)
+    dilated = cv2.dilate(smooth, np.ones((7, 7), np.uint8))
+    ys, xs = np.where((smooth == dilated) & (smooth > max(0.04, 5.0 * noise_sigma)))
+    field_points: List[Tuple[int, int]] = []
+    for y, x in zip(ys, xs):
+        py, px = int(y), int(x)
+        if not is_isolated_point_source(
+            gray, gx, gy, py, px, noise_sigma, long_edge_mask=long_edge_mask
+        ):
+            continue
+        if any(math.hypot(px - ax, py - ay) < 6 for ay, ax in field_points):
+            continue
+        field_points.append((py, px))
+    if len(field_points) >= 4:
+        field_xy = np.asarray([(x, y) for y, x in field_points], dtype=np.float32)
+        centered = field_xy - field_xy.mean(axis=0)
+        singular_values = np.linalg.svd(centered, compute_uv=False)
+        distributed_field = (
+            float(np.ptp(field_xy[:, 0])) >= 0.10 * gray.shape[1]
+            and float(np.ptp(field_xy[:, 1])) >= 0.10 * gray.shape[0]
+            and singular_values[0] > 0
+            and singular_values[1] / singular_values[0] >= 0.10
+        )
+    else:
+        distributed_field = False
     is_sky = (
-        bg_median <= 0.48
+        bg_median <= 0.38
         and dark_sky_fraction >= 0.20
         and bright_clutter_fraction <= 0.18
+        and long_edge_fraction <= 0.050
+        and len(field_points) >= 4
+        and distributed_field
     )
     return is_sky, bg_median, dark_sky_fraction
 
@@ -119,16 +181,18 @@ def assess_image_quality(img_bgr: np.ndarray) -> ImageQualityReport:
     # 2. Sensor noise (MAD sigma)
     noise_sigma = estimate_noise_mad(gray)
 
-    # 3. Sky brightness, dark-sky fraction, sparse-star clutter check & saturation
+    # 3. Sky brightness, dark-sky fraction, sparse-star clutter check & structural contour check
     bg_median = float(np.median(gray))
     dark_sky_fraction = float((gray < 0.45).mean())
     bg_est = estimate_sky_background(gray, kernel_size=41)
     bright_clutter_fraction = float((np.maximum(0.0, gray - bg_est) > 0.08).mean())
     sat_fraction = float((gray >= 0.98).mean())
+    long_edge_mask, long_edge_fraction = compute_structural_edge_mask(gray)
     is_not_night_sky = (
-        bg_median > 0.48
+        bg_median > 0.38
         or dark_sky_fraction < 0.20
         or bright_clutter_fraction > 0.18
+        or long_edge_fraction > 0.050
     )
 
     # 4. Star-to-sky dynamic contrast (peak star prominence above sky minus noise floor)
@@ -136,7 +200,9 @@ def assess_image_quality(img_bgr: np.ndarray) -> ImageQualityReport:
     contrast = max(0.0, (p9998 - bg_median) - 3.0 * noise_sigma)
 
     # 5. Star visibility, 6. PSF FWHM sharpness, 7. Motion blur anisotropy
-    star_peaks, median_fwhm, anisotropy = _analyze_star_psfs(gray, noise_sigma)
+    star_peaks, median_fwhm, anisotropy = _analyze_star_psfs(
+        gray, noise_sigma, long_edge_mask=long_edge_mask
+    )
 
     metrics: List[QualityMetricDetail] = []
     issues: List[str] = []

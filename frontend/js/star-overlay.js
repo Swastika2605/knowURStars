@@ -53,10 +53,10 @@ function drawOverlay() {
   const showLabels = document.getElementById('toggle-labels')?.checked ?? true;
   const showDetections = document.getElementById('toggle-detections')?.checked ?? true;
 
-  const primary = identData?.primary_match;
+  const primary = identData?.identified ? identData?.primary_match : null;
   const patternDetIds = new Set((primary?.matched_stars || []).map((m) => m.detection_id));
 
-  if (showLines && primary?.overlay_lines?.length) {
+  if (showLines && identData?.identified && primary?.overlay_lines?.length) {
     ctx.lineWidth = Math.max(1.5, 2.2 / zoom);
     for (const line of primary.overlay_lines) {
       ctx.save();
@@ -202,10 +202,10 @@ function renderConfidences() {
   const pm = identData.primary_match;
   const ps = identData.plate_solution;
 
-  if (pm) {
+  if (identData.identified && pm) {
     plateBox.innerHTML = `
-      <div class="alert ${identData.identified ? 'alert-info' : 'alert-warn'}">
-        <strong>${identData.identified ? 'Identified' : 'Tentative'}: ${escapeHtml(pm.name)} (${escapeHtml(pm.iau_code)})</strong><br/>
+      <div class="alert alert-info">
+        <strong>Identified: ${escapeHtml(pm.name)} (${escapeHtml(pm.iau_code)})</strong><br/>
         <span>Matched ${pm.matched_star_count}/${pm.total_pattern_stars} pattern stars · Residual: ${pm.mean_residual_px} px</span>
         ${ps ? `<div class="mono" style="margin-top:0.45rem;font-size:0.78rem;">
           FOV ≈ ${ps.fov_width_deg}° · Rot ${ps.rotation_deg}° · Center RA ${ps.image_center_ra_deg}° Dec ${ps.image_center_dec_deg}°
@@ -213,7 +213,10 @@ function renderConfidences() {
       </div>
     `;
   } else {
-    plateBox.innerHTML = `<div class="alert alert-error">${escapeHtml(identData.uncertainty_note || 'No constellation matched.')}</div>`;
+    const emptyMsg = obsData?.detected_stars_count === 0
+      ? 'No stars detected. Upload or capture an authentic, clear night-sky photograph with visible stars.'
+      : (identData.uncertainty_note || 'No constellation matched.');
+    plateBox.innerHTML = `<div class="alert alert-error">${escapeHtml(emptyMsg)}</div>`;
   }
 }
 
@@ -243,7 +246,7 @@ function renderStarsTable() {
         <td class="mono">${s.snr}</td>
         <td class="mono">${s.fwhm_px} px</td>
         <td class="mono">${s.apparent_mag != null ? `${s.apparent_mag} (cat)` : `${s.estimated_rel_mag} (rel)`}</td>
-        <td>${s.is_enhancement_artifact_risk ? '<span class="badge badge-warn">Artefact Risk</span>' : '<span class="badge badge-good">Verified Peak</span>'}</td>
+        <td>${s.is_enhancement_artifact_risk ? '<span class="badge badge-warn">Artefact Risk</span>' : s.confirmed_name ? '<span class="badge badge-good">Catalogue matched</span>' : '<span class="badge badge-warn">Unconfirmed candidate</span>'}</td>
       </tr>
     `
     )
@@ -315,11 +318,14 @@ async function initResults() {
     obsData = await apiFetch(`/api/images/${obsId}`);
 
     const imgUrl = useEnhanced && obsData.enhanced_image_url ? obsData.enhanced_image_url : obsData.image_url;
+    const noStarsDetected = Number(obsData.detected_stars_count || 0) === 0;
     document.getElementById('results-title').textContent = identData.identified && identData.primary_match
       ? `${identData.primary_match.name} (${identData.primary_match.iau_code})`
-      : 'Sky Identification Analysis';
+      : noStarsDetected
+        ? 'No Stars Detected'
+        : 'No Constellation Matched';
     document.getElementById('results-subtitle').textContent =
-      `Observation #${obsId} (${obsData.image_filename}) · ${obsData.detected_stars_count} stars detected · ${obsData.detected_stars.filter((s) => s.confirmed_name).length} unique catalogue matches`;
+      `Observation #${obsId} (${obsData.image_filename}) · ${obsData.detected_stars_count} star-like candidates · ${obsData.detected_stars.filter((s) => s.confirmed_name).length} catalogue-matched stars`;
 
     if (obsData.enhanced_image_url && !useEnhanced) {
       const btn = document.getElementById('reidentify-enh-btn');
@@ -333,7 +339,9 @@ async function initResults() {
     imgElement.onload = () => drawOverlay();
     imgElement.src = imgUrl;
 
-    if (!identData.identified && !identData.primary_match && identData.uncertainty_note) {
+    if (noStarsDetected) {
+      showError('No stars detected in this image. Please upload or capture a clear dark night-sky photograph with visible stars.');
+    } else if (!identData.identified && identData.uncertainty_note) {
       showError(identData.uncertainty_note);
     }
 

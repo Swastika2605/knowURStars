@@ -54,3 +54,37 @@ def test_constellation_identification_under_arbitrary_fov_and_rotation(iau_code,
     assert res.constellation_match_confidence >= 0.5
     assert res.plate_solution is not None
     assert abs(res.plate_solution["fov_width_deg"] - fov_deg) < 4.0
+    assert sum(1 for s in filtered if s.confirmed_name) >= 3
+
+
+def test_collinear_horizon_knots_do_not_match_constellation():
+    from backend.schemas.star_schema import DetectedStar
+
+    rooftop_knots = [
+        DetectedStar(
+            detection_id=idx + 1,
+            x=float(x),
+            y=float(420.0 + ((idx % 3) - 1) * 1.5),
+            flux=12.0 - idx * 0.6,
+            peak_intensity=0.25,
+            snr=20.0,
+            fwhm_px=3.5,
+            roundness=0.85,
+            estimated_rel_mag=-2.0,
+            is_enhancement_artifact_risk=False,
+        )
+        for idx, x in enumerate([120, 200, 290, 380, 465, 560, 645, 730])
+    ]
+
+    res = identify_constellation(
+        observation_id=2,
+        detected_stars=rooftop_knots,
+        rejected_star_count=0,
+        image_quality_score=50.0,
+        image_width=960,
+        image_height=720,
+        catalogue_stars=[],
+    )
+
+    assert res.identified is False
+    assert res.primary_match is None

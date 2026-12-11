@@ -201,16 +201,24 @@ async function runAutoUploadAndAssess() {
     const isNotSky = issues.includes('not_night_sky');
     if (isNotSky) {
       showError(
-        'Not a valid night-sky photograph — the frame is too bright or lacks dark sky regions. Plate solving is blocked for non-sky images. Click "Change Photo" to choose an outdoor night-sky photograph.'
+        'No stars detected — not a valid night-sky photograph. Plate solving is blocked for non-sky, bright, indoor, text, or cluttered scenes. Click "Change Photo" to upload a clear night-sky photograph.'
       );
       if (statusBadge) {
-        statusBadge.textContent = 'Not Night Sky';
+        statusBadge.textContent = 'No Stars / Not Sky';
         statusBadge.className = 'badge badge-poor';
       }
       document.getElementById('identify-action-bar')?.classList.add('hidden');
       document.getElementById('enhancement-section')?.classList.add('hidden');
       setStepperState(2);
       return;
+    }
+
+    const starMetric = (res.quality_report?.metrics || []).find((m) => m.name === 'Visible Star Peaks');
+    const starPeaksCount = Number(starMetric?.value ?? 0);
+    if (starPeaksCount < 3) {
+      showError(
+        'No usable stars detected in this photograph (< 3 isolated star peaks). If this is a real dim night sky, enhance it below first; otherwise upload a clearer night-sky photograph.'
+      );
     }
 
     const targetHint = document.getElementById('identify-target-hint');

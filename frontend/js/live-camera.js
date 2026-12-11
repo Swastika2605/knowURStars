@@ -1,6 +1,6 @@
 /* Browser camera access, device switching, WebSocket streaming, and live Canvas overlay */
 
-import { renderCameraMonitor, renderLiveIdentification } from './camera-monitor.js';
+import { renderCameraMonitor, renderLiveIdentification } from './camera-monitor.js?v=2';
 import { uploadWithProgress } from './api.js';
 import { escapeHtml } from './main.js';
 
@@ -48,10 +48,10 @@ function drawLiveOverlay(payload) {
   const ctx = overlay.getContext('2d');
   ctx.clearRect(0, 0, w, h);
 
-  if (payload.identification_paused) return;
+  if (payload.identification_paused || !(payload.detected_stars || []).length) return;
 
   const pm = payload.primary_match;
-  if (pm?.overlay_lines?.length) {
+  if (payload.identified && pm?.overlay_lines?.length) {
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
     ctx.lineWidth = 2;
     for (const line of pm.overlay_lines) {

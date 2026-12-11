@@ -8,7 +8,13 @@ import numpy as np
 
 from backend.models.star_detection_model import evaluate_psf_symmetry
 from backend.schemas.star_schema import DetectedStar
-from backend.services.image_processing import estimate_noise_mad, estimate_sky_background
+from backend.services.image_processing import (
+    compute_gradient_fields,
+    compute_structural_edge_mask,
+    estimate_noise_mad,
+    estimate_sky_background,
+    is_isolated_point_source,
+)
 from backend.utils.image_utils import to_grayscale_float
 
 
@@ -27,6 +33,8 @@ def detect_star_candidates(
     gray = to_grayscale_float(img_bgr)
     h, w = gray.shape
     noise_sigma = max(estimate_noise_mad(gray), 0.004)
+    gx, gy = compute_gradient_fields(gray)
+    long_edge_mask, _ = compute_structural_edge_mask(gray)
     bg = estimate_sky_background(gray, kernel_size=45)
     sub = np.maximum(0.0, gray - bg)
 
@@ -56,7 +64,10 @@ def detect_star_candidates(
 
     for idx in order:
         py, px = int(ys[idx]), int(xs[idx])
-        if py < 5 or py >= h - 5 or px < 5 or px >= w - 5:
+        if py < 7 or py >= h - 7 or px < 7 or px >= w - 7:
+            continue
+
+        if not is_isolated_point_source(gray, gx, gy, py, px, noise_sigma, long_edge_mask=long_edge_mask):
             continue
 
         # Enforce minimum separation between nearby detections

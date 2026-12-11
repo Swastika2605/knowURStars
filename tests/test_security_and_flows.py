@@ -405,6 +405,38 @@ def test_websocket_and_live_frame_resilience_and_latency():
     )
     assert r_bad.status_code == 400
 
+    # HTTP fallback empty twilight+building frame -> paused with 0 stars and no constellation match
+    twilight = np.zeros((480, 360, 3), dtype=np.float32)
+    twilight[:300, :] = 46.0
+    twilight[300:, :] = 14.0
+    twilight[300:312, 30:330] = 52.0
+    ok_t, tbuf = cv2.imencode(".jpg", twilight.astype(np.uint8))
+    assert ok_t
+    r_empty = client.post(
+        "/api/live/analyze-frame",
+        files={"file": ("twilight_roof.jpg", io.BytesIO(tbuf.tobytes()), "image/jpeg")},
+    )
+    assert r_empty.status_code == 200
+    empty_data = r_empty.json()
+    assert empty_data["identification_paused"] is True
+    assert empty_data["detected_stars"] == []
+    assert empty_data["identified"] is False
+    assert empty_data["primary_match"] is None
+    assert "no stars detected" in empty_data["status_message"].lower()
+
+    # /api/stars/detect also blocks non-sky images with 0 stars
+    u_resp = client.post(
+        "/api/images/upload",
+        files={"file": ("wall_frame.jpg", io.BytesIO(wbuf.tobytes()), "image/jpeg")},
+    )
+    assert u_resp.status_code == 200
+    obs_wall_id = u_resp.json()["observation_id"]
+    det_resp = client.post(f"/api/stars/detect/{obs_wall_id}")
+    assert det_resp.status_code == 200
+    det_json = det_resp.json()
+    assert det_json["filtered_detections"] == 0
+    assert det_json["stars"] == []
+
 
 def test_all_frontend_pages_security_headers_and_assets():
     pages = [

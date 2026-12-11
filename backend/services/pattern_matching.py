@@ -118,7 +118,8 @@ def match_constellation_pattern(
     flux_ranks = {s.detection_id: rank for rank, s in enumerate(sorted_det)}
 
     diag = math.hypot(image_width, image_height)
-    match_radius_px = max(8.0, 0.011 * diag)
+    # Candidate stars can include noise peaks; keep the catalogue association radius tight.
+    match_radius_px = max(5.0, 0.008 * diag)
     min_pattern_span_px = 0.18 * min(image_width, image_height)
 
     best_hypothesis: Optional[Dict[str, Any]] = None
@@ -176,14 +177,25 @@ def match_constellation_pattern(
                         }
                     )
 
-            min_required = 3 if len(valid_cat_stars) <= 4 else 4
+            # Three points can define a transform but are too easy to match by chance.
+            # Require all stars for small patterns, otherwise at least five and 60% coverage.
+            min_required = min(5, len(valid_cat_stars))
+            min_required = max(min_required, math.ceil(0.60 * len(valid_cat_stars)))
             if len(matched_pairs) < min_required:
                 continue
 
-            # Reject cramped edge noise clusters where matched pattern collapses to a tiny patch
+            # Reject cramped edge noise clusters and flat 1D collinear horizon/rooftop lines
             xs_m = [m["pixel_x"] for m in matched_pairs]
             ys_m = [m["pixel_y"] for m in matched_pairs]
-            if max(max(xs_m) - min(xs_m), max(ys_m) - min(ys_m)) < min_pattern_span_px:
+            span_x = max(xs_m) - min(xs_m)
+            span_y = max(ys_m) - min(ys_m)
+            if max(span_x, span_y) < min_pattern_span_px:
+                continue
+
+            pts_m = np.array([[m["pixel_x"], m["pixel_y"]] for m in matched_pairs], dtype=np.float64)
+            pts_mc = pts_m - pts_m.mean(axis=0)
+            _, sv_m, _ = np.linalg.svd(pts_mc)
+            if sv_m[0] <= 1e-6 or (sv_m[1] / sv_m[0]) < 0.08:
                 continue
 
             # Refine similarity transform on all matched pairs
@@ -193,7 +205,7 @@ def match_constellation_pattern(
             pred_r = scale_r * (refined_src @ R_r.T) + t_r
             res_r = np.linalg.norm(pred_r - refined_dst, axis=1)
             mean_res = float(res_r.mean())
-            if mean_res > 0.65 * match_radius_px:
+            if mean_res > min(0.40 * match_radius_px, max(2.5, 0.005 * diag)):
                 continue
 
             for m, rval in zip(matched_pairs, res_r):

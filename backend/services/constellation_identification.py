@@ -171,6 +171,20 @@ def identify_constellation(
         )
 
     primary = candidates[0]
+    identified = primary.constellation_match_confidence >= 0.68
+    if not identified:
+        return IdentificationResponse(
+            observation_id=observation_id,
+            image_quality_score=image_quality_score,
+            star_detection_confidence=star_conf,
+            constellation_match_confidence=0.0,
+            identified=False,
+            uncertainty_note=(
+                "No constellation matched with sufficient geometric confidence. "
+                "Ensure a clear dark starfield with at least 4 bright constellation stars is visible."
+            ),
+        )
+
     if best_plate is not None:
         locked_map = {
             m.detection_id: {
@@ -191,12 +205,9 @@ def identify_constellation(
     else:
         clean_plate = None
 
-    identified = primary.constellation_match_confidence >= 0.42
     uncertainty = (
         f"Matched {primary.matched_star_count}/{primary.total_pattern_stars} pattern stars "
         f"with {primary.mean_residual_px} px mean geometric residual."
-        if identified
-        else "Low pattern confidence; match should be treated as tentative."
     )
 
     return IdentificationResponse(
@@ -204,7 +215,7 @@ def identify_constellation(
         image_quality_score=image_quality_score,
         star_detection_confidence=star_conf,
         constellation_match_confidence=primary.constellation_match_confidence,
-        identified=identified,
+        identified=True,
         primary_match=primary,
         alternative_matches=candidates[1:],
         plate_solution=clean_plate,

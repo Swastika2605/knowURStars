@@ -54,12 +54,32 @@ class LiveFrameSessionProcessor:
                 "constellation_match_confidence": 0.0,
                 "detected_stars": [],
                 "primary_match": None,
+                "identified": False,
+                "status_message": "No stars detected — point camera at a clear, dark night sky.",
                 "processing_ms": elapsed_ms,
                 "privacy_notice": "Live frame processed in volatile memory only; not stored.",
             }
 
         candidates, _ = detect_star_candidates(frame_bgr, max_candidates=120)
         filtered, rejected = filter_star_candidates(candidates)
+        if len(filtered) < 3:
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            return {
+                "skipped": False,
+                "frame_width": w,
+                "frame_height": h,
+                "quality": quality_info,
+                "identification_paused": True,
+                "star_detection_confidence": 0.0,
+                "constellation_match_confidence": 0.0,
+                "detected_stars": [],
+                "primary_match": None,
+                "identified": False,
+                "status_message": "No stars detected — fewer than 3 reliable star sources visible.",
+                "processing_ms": elapsed_ms,
+                "privacy_notice": "Live frame processed in volatile memory only; not stored.",
+            }
+
         cat_cache = get_reference_catalogue_cache()
         ident = identify_constellation(
             observation_id=0,
@@ -87,7 +107,7 @@ class LiveFrameSessionProcessor:
                         success=ident.identified,
                         detected_stars_count=len(filtered),
                         matched_stars_count=(
-                            ident.primary_match.matched_star_count if ident.primary_match else 0
+                            ident.primary_match.matched_star_count if ident.identified and ident.primary_match else 0
                         ),
                         image_quality_score=quality_info["quality_score"],
                         image_quality_verdict=quality_info["verdict"],
@@ -111,8 +131,9 @@ class LiveFrameSessionProcessor:
             "star_detection_confidence": ident.star_detection_confidence,
             "constellation_match_confidence": ident.constellation_match_confidence,
             "detected_stars": [s.model_dump() for s in filtered[:60]],
-            "primary_match": ident.primary_match.model_dump() if ident.primary_match else None,
+            "primary_match": ident.primary_match.model_dump() if (ident.identified and ident.primary_match) else None,
             "identified": ident.identified,
+            "status_message": None if ident.identified else "No verified constellation pattern matched.",
             "processing_ms": elapsed_ms,
             "privacy_notice": "Live frame processed in volatile memory only; not stored.",
         }

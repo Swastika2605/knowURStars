@@ -36,7 +36,7 @@ def compute_constellation_match_confidence(
         return 0.0
 
     coverage = min(1.0, matched_count / float(total_pattern_stars))
-    rel_res = mean_residual_px / max(1.0, 0.025 * image_diag_px)
+    rel_res = mean_residual_px / max(1.0, 0.008 * image_diag_px)
     geom_tightness = max(0.0, 1.0 - rel_res)
 
     margin_bonus = 0.15

@@ -18,6 +18,7 @@ from backend.services.authentication import (
     hash_guest_session_token,
 )
 from backend.services.confidence_calculation import compute_star_detection_confidence
+from backend.services.quality_assessment import is_night_sky_image
 from backend.services.star_detection import detect_star_candidates
 from backend.services.star_filtering import filter_star_candidates
 from backend.utils.image_utils import load_image_bgr
@@ -57,6 +58,23 @@ def detect_stars_for_observation(
             target_bgr = load_image_bgr(enh_path)
             compare_orig = orig_bgr
             source_label = "enhanced"
+
+    is_sky, _, _ = is_night_sky_image(orig_bgr)
+    if not is_sky:
+        obs.detected_stars_count = 0
+        obs.detected_stars_json = "[]"
+        obs.star_detection_confidence = 0.0
+        obs.processing_status = "rejected_non_sky"
+        db.commit()
+        return StarDetectionResponse(
+            observation_id=obs.id,
+            image_source=source_label,
+            total_candidates=0,
+            filtered_detections=0,
+            confirmed_matches=0,
+            star_detection_confidence=0.0,
+            stars=[],
+        )
 
     candidates, _ = detect_star_candidates(target_bgr, original_bgr=compare_orig)
     filtered, rejected = filter_star_candidates(candidates)
