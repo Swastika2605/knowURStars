@@ -1,6 +1,7 @@
 """Incremental ETL runner with checkpoint comparison and idempotent updates."""
 
 from datetime import datetime, timezone
+import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -13,16 +14,21 @@ from data_engineering.pipelines.gold_pipeline import run_gold_pipeline
 from data_engineering.pipelines.silver_pipeline import run_silver_pipeline
 from data_engineering.storage.raw_storage import find_latest_bronze_file
 
+logger = logging.getLogger(__name__)
+
 
 def run_incremental_etl(
     catalogues: Optional[List[str]] = None,
     force_download: bool = False,
 ) -> Dict[str, Any]:
     """Execute incremental ETL: only re-process catalogues whose version or checksum changed."""
+    logger.info("Incremental ETL initializing database schema")
     init_databases()
     target_catalogues = catalogues or ["hipparcos", "gaia_dr3", "simbad"]
 
-    bronze_results = run_bronze_pipeline(target_catalogues, force=force_download)
+    bronze_results = run_bronze_pipeline(
+        target_catalogues, force=force_download, initialize_database=False
+    )
     changed_catalogues: List[str] = []
     skipped_catalogues: List[str] = []
 
@@ -52,8 +58,11 @@ def run_incremental_etl(
     gold_results: Dict[str, Any] = {}
 
     if changed_catalogues:
-        silver_results = run_silver_pipeline(changed_catalogues)
-        gold_results = run_gold_pipeline()
+        logger.info("Incremental ETL processing changed catalogues: %s", changed_catalogues)
+        silver_results = run_silver_pipeline(
+            changed_catalogues, initialize_database=False
+        )
+        gold_results = run_gold_pipeline(initialize_database=False)
 
         with warehouse_session() as db:
             for cat in changed_catalogues:
@@ -85,6 +94,7 @@ def run_incremental_etl(
                     cp.bronze_file_path = str(bronze_file)
                     cp.checksum_sha256 = checksum
 
+    logger.info("Incremental ETL completed successfully")
     return {
         "mode": "incremental",
         "changed_catalogues": changed_catalogues,

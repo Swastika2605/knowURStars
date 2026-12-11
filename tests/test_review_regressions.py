@@ -110,12 +110,12 @@ def test_incremental_dq_failure_skips_gold_and_checkpoint_update(tmp_path, monke
     monkeypatch.setattr(
         incremental_etl,
         "run_silver_pipeline",
-        lambda *_: (_ for _ in ()).throw(ValueError("DQ gate stopped run")),
+        lambda *_, **__: (_ for _ in ()).throw(ValueError("DQ gate stopped run")),
     )
     monkeypatch.setattr(
         incremental_etl,
         "run_gold_pipeline",
-        lambda: (_ for _ in ()).throw(AssertionError("Gold must not run after failed Silver")),
+        lambda **__: (_ for _ in ()).throw(AssertionError("Gold must not run after failed Silver")),
     )
 
     with pytest.raises(ValueError, match="DQ gate stopped run"):

@@ -108,9 +108,10 @@ def _clean_val(v: Any) -> Any:
     return v
 
 
-def run_gold_pipeline() -> Dict[str, Any]:
+def run_gold_pipeline(initialize_database: bool = True) -> Dict[str, Any]:
     """Integrate Silver datasets into Gold Parquet and load warehouse star & cross-match tables."""
-    init_databases()
+    if initialize_database:
+        init_databases()
     run_uuid = str(uuid.uuid4())
     started = datetime.now(timezone.utc)
     t0 = time.perf_counter()

@@ -74,6 +74,7 @@ def _release_pipeline_run_lock() -> None:
 
 def _execute_etl_task(mode: str, force: bool) -> None:
     try:
+        logger.info("Accepted background ETL run: mode=%s force_download=%s", mode, force)
         if mode == "full":
             run_full_etl(force_download=force)
         else:

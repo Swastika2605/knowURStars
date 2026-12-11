@@ -25,9 +25,11 @@ from data_engineering.validation.validation_report import save_quality_report
 
 def run_silver_pipeline(
     catalogues: Optional[List[str]] = None,
+    initialize_database: bool = True,
 ) -> Dict[str, Any]:
     """Transform Bronze CSV snapshots into validated, J2000-propagated Silver Parquet datasets."""
-    init_databases()
+    if initialize_database:
+        init_databases()
     target_catalogues = catalogues or ["hipparcos", "gaia_dr3", "simbad"]
     results: Dict[str, Any] = {}
 

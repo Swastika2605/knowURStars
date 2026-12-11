@@ -1,6 +1,7 @@
 """Full end-to-end Medallion ETL workflow (Bronze -> Silver -> Gold -> Checkpoints)."""
 
 from datetime import datetime, timezone
+import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -13,18 +14,26 @@ from data_engineering.pipelines.gold_pipeline import run_gold_pipeline
 from data_engineering.pipelines.silver_pipeline import run_silver_pipeline
 from data_engineering.storage.raw_storage import find_latest_bronze_file
 
+logger = logging.getLogger(__name__)
+
 
 def run_full_etl(
     catalogues: Optional[List[str]] = None,
     force_download: bool = False,
 ) -> Dict[str, Any]:
     """Execute complete Bronze -> Silver -> Gold pipeline and update checkpoints."""
+    logger.info("Full ETL initializing database schema")
     init_databases()
     target_catalogues = catalogues or ["hipparcos", "gaia_dr3", "simbad"]
 
-    bronze = run_bronze_pipeline(target_catalogues, force=force_download)
-    silver = run_silver_pipeline(target_catalogues)
-    gold = run_gold_pipeline()
+    logger.info("Full ETL starting Bronze ingestion for %s", target_catalogues)
+    bronze = run_bronze_pipeline(
+        target_catalogues, force=force_download, initialize_database=False
+    )
+    logger.info("Full ETL starting Silver transformation")
+    silver = run_silver_pipeline(target_catalogues, initialize_database=False)
+    logger.info("Full ETL starting Gold integration")
+    gold = run_gold_pipeline(initialize_database=False)
 
     with warehouse_session() as db:
         for cat in target_catalogues:
@@ -57,6 +66,7 @@ def run_full_etl(
                 cp.bronze_file_path = str(bronze_file)
                 cp.checksum_sha256 = checksum
 
+    logger.info("Full ETL completed successfully")
     return {
         "mode": "full_etl",
         "bronze": bronze,

@@ -17,9 +17,11 @@ from data_engineering.ingestion.simbad_ingestion import ingest_simbad
 def run_bronze_pipeline(
     catalogues: Optional[List[str]] = None,
     force: bool = False,
+    initialize_database: bool = True,
 ) -> Dict[str, Any]:
     """Ingest raw astronomical catalogues into Bronze CSV storage and log pipeline runs."""
-    init_databases()
+    if initialize_database:
+        init_databases()
     target_catalogues = catalogues or ["hipparcos", "gaia_dr3", "simbad"]
     results: Dict[str, Any] = {}
 
