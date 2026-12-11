@@ -5,6 +5,7 @@ import threading
 from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.config import settings
@@ -76,9 +77,9 @@ def _execute_etl_task(mode: str, force: bool) -> None:
     try:
         logger.info("Accepted background ETL run: mode=%s force_download=%s", mode, force)
         if mode == "full":
-            run_full_etl(force_download=force)
+            run_full_etl(force_download=force, initialize_database=False)
         else:
-            run_incremental_etl(force_download=force)
+            run_incremental_etl(force_download=force, initialize_database=False)
         invalidate_catalogue_cache()
     except Exception:
         logger.exception("Background ETL run failed")
@@ -100,11 +101,20 @@ def pipeline_status(
     }
     if not allowed_usernames or user.username.casefold() not in allowed_usernames:
         raise HTTPException(status_code=403, detail="Pipeline operator access is required.")
-    return get_pipeline_monitoring_status(
-        db=db,
-        catalogue_filter=catalogue,
-        status_filter=status,
-    )
+    try:
+        if settings.is_postgres_warehouse:
+            db.execute(text("SET LOCAL statement_timeout = '5s'"))
+        return get_pipeline_monitoring_status(
+            db=db,
+            catalogue_filter=catalogue,
+            status_filter=status,
+        )
+    except SQLAlchemyError as exc:
+        logger.exception("Pipeline status query failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Pipeline status is temporarily unavailable. Check the warehouse connection and retry.",
+        ) from exc
 
 
 @router.post("/run")

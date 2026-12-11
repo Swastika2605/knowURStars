@@ -20,10 +20,12 @@ logger = logging.getLogger(__name__)
 def run_full_etl(
     catalogues: Optional[List[str]] = None,
     force_download: bool = False,
+    initialize_database: bool = True,
 ) -> Dict[str, Any]:
     """Execute complete Bronze -> Silver -> Gold pipeline and update checkpoints."""
-    logger.info("Full ETL initializing database schema")
-    init_databases()
+    if initialize_database:
+        logger.info("Full ETL initializing database schema")
+        init_databases()
     target_catalogues = catalogues or ["hipparcos", "gaia_dr3", "simbad"]
 
     logger.info("Full ETL starting Bronze ingestion for %s", target_catalogues)

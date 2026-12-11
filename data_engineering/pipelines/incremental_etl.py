@@ -20,10 +20,12 @@ logger = logging.getLogger(__name__)
 def run_incremental_etl(
     catalogues: Optional[List[str]] = None,
     force_download: bool = False,
+    initialize_database: bool = True,
 ) -> Dict[str, Any]:
     """Execute incremental ETL: only re-process catalogues whose version or checksum changed."""
-    logger.info("Incremental ETL initializing database schema")
-    init_databases()
+    if initialize_database:
+        logger.info("Incremental ETL initializing database schema")
+        init_databases()
     target_catalogues = catalogues or ["hipparcos", "gaia_dr3", "simbad"]
 
     bronze_results = run_bronze_pipeline(
