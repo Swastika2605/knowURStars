@@ -16,6 +16,7 @@ email-validator>=2.2.0
 # Database
 sqlalchemy>=2.0.35
 psycopg2-binary>=2.9.9
+psycopg[binary]>=3.2.0
 
 # Computer Vision & AI
 numpy>=2.0.0
