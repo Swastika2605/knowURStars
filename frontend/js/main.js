@@ -14,6 +14,16 @@ const NAV_MENU = [
         href: '/pages/upload.html',
       },
       {
+        label: 'Guided Sample',
+        desc: 'See how image quality and star matching work',
+        href: '/pages/demo.html',
+      },
+      {
+        label: 'Tonight Planner',
+        desc: 'Check constellation altitude for a place and time',
+        href: '/pages/tonight.html',
+      },
+      {
         label: 'Explore Live Sky',
         desc: 'Real-time WebSocket camera HUD & quality alerts',
         href: '/pages/live-sky.html',
@@ -38,6 +48,11 @@ const NAV_MENU = [
         desc: 'Magnitude, distance & spectral distribution analytics',
         href: '/pages/data-insights.html',
       },
+      {
+        label: 'Data Provenance',
+        desc: 'Catalogue sources, attribution, and refresh history',
+        href: '/pages/data-provenance.html',
+      },
     ],
   },
   { label: 'Academy', href: '/pages/learning.html' },
@@ -49,6 +64,68 @@ function isPathActive(href, currentPath) {
     return currentPath === '/' || currentPath === '/index.html';
   }
   return currentPath === href;
+}
+
+const BRAND_EMBLEM_SVG = `
+  <svg class="brand-astrolabe-svg" width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="brandOrbBg" cx="38%" cy="32%" r="70%">
+        <stop offset="0%" stop-color="#192954" />
+        <stop offset="62%" stop-color="#091128" />
+        <stop offset="100%" stop-color="#030611" />
+      </radialGradient>
+      <linearGradient id="brandGoldArc" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f7dfb0" />
+        <stop offset="52%" stop-color="#e8c476" />
+        <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.85" />
+      </linearGradient>
+      <linearGradient id="brandEcliptic" x1="4" y1="24" x2="44" y2="24" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.25" />
+        <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.95" />
+        <stop offset="100%" stop-color="#e8c476" stop-opacity="0.7" />
+      </linearGradient>
+    </defs>
+
+    <!-- Deep-space medallion lens -->
+    <circle cx="24" cy="24" r="18.5" fill="url(#brandOrbBg)" stroke="rgba(165, 188, 232, 0.2)" stroke-width="0.9" />
+    <circle cx="24" cy="24" r="14" stroke="rgba(125, 211, 252, 0.14)" stroke-width="0.75" stroke-dasharray="1.5 3" />
+
+    <!-- Slowly rotating astrolabe vernier ring & degree ticks -->
+    <g class="brand-dial-ring">
+      <circle cx="24" cy="24" r="20.6" stroke="url(#brandGoldArc)" stroke-width="1" stroke-dasharray="9 4.5 2 4.5" stroke-linecap="round" />
+      <path d="M24 1.6V5M24 43V46.4M1.6 24H5M43 24H46.4" stroke="#e8c476" stroke-width="1.15" stroke-linecap="round" opacity="0.88" />
+      <path d="M8.5 8.5L10.7 10.7M37.3 37.3L39.5 39.5M39.5 8.5L37.3 10.7M10.7 37.3L8.5 39.5" stroke="rgba(125, 211, 252, 0.55)" stroke-width="0.85" stroke-linecap="round" />
+    </g>
+
+    <!-- Inclined celestial horizon / ecliptic orbit -->
+    <g class="brand-ecliptic-group" transform="rotate(-27 24 24)">
+      <ellipse cx="24" cy="24" rx="22.2" ry="7.8" stroke="url(#brandEcliptic)" stroke-width="1.15" />
+      <circle class="brand-orbit-beacon" cx="46.2" cy="24" r="1.9" fill="#7dd3fc" />
+    </g>
+
+    <!-- Ascending asterism sighting vector aiming to Polaris -->
+    <path d="M12.5 32.5L18.5 28L23 22.5L28.5 16.5" stroke="rgba(125, 211, 252, 0.72)" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="12.5" cy="32.5" r="1.35" fill="#7dd3fc" opacity="0.85" />
+    <circle cx="18.5" cy="28" r="1.55" fill="#bae6fd" />
+    <circle cx="23" cy="22.5" r="1.4" fill="#e8c476" opacity="0.92" />
+
+    <!-- Polaris North Star beacon with diffraction spikes -->
+    <g class="brand-polaris-star">
+      <circle cx="28.5" cy="16.5" r="5.5" fill="rgba(232, 196, 118, 0.22)" />
+      <path d="M28.5 9.2L29.85 15.15L35.8 16.5L29.85 17.85L28.5 23.8L27.15 17.85L21.2 16.5L27.15 15.15Z" fill="#fff7db" stroke="#e8c476" stroke-width="0.7" />
+      <circle cx="28.5" cy="16.5" r="1.35" fill="#ffffff" />
+    </g>
+  </svg>
+`;
+
+function ensureBrandFavicon() {
+  if (document.querySelector('link[rel="icon"]')) return;
+  const svgFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#050914" stroke="#e8c476" stroke-width="2"/><ellipse cx="24" cy="24" rx="20" ry="7" transform="rotate(-27 24 24)" fill="none" stroke="#7dd3fc" stroke-width="1.6"/><path d="M13 32L20 26L28.5 16.5" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/><path d="M28.5 8.5L30.2 14.8L36.5 16.5L30.2 18.2L28.5 24.5L26.8 18.2L20.5 16.5L26.8 14.8Z" fill="#f7dfb0"/></svg>`;
+  const link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = 'image/svg+xml';
+  link.href = `data:image/svg+xml,${encodeURIComponent(svgFavicon)}`;
+  document.head.appendChild(link);
 }
 
 export function initNavigation() {
@@ -107,15 +184,10 @@ export function initNavigation() {
     <header class="site-nav">
       <div class="nav-inner">
         <a class="brand-link" href="/">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9.5" stroke="rgba(232,196,118,0.5)" stroke-width="1" stroke-dasharray="2 2.5"/>
-              <path d="M12 3L14 10L21 12L14 14L12 21L10 14L3 12L10 10L12 3Z" stroke="#e8c476" stroke-width="1.4" fill="rgba(232,196,118,0.18)"/>
-            </svg>
-          </span>
-          <span>
-            <span class="brand-wordmark">knowUR<span class="brand-dot">.STARS</span></span>
-            <span class="brand-sub">Celestial Observatory</span>
+          <span class="brand-mark" aria-hidden="true">${BRAND_EMBLEM_SVG}</span>
+          <span class="brand-copy">
+            <span class="brand-wordmark">know<span class="brand-ur">UR</span><span class="brand-star-dot" aria-hidden="true">✦</span><span class="brand-stars">STARS</span></span>
+            <span class="brand-sub"><span class="brand-sub-rule"></span>Celestial Observatory</span>
           </span>
         </a>
         <button class="nav-toggle" id="nav-toggle-btn" type="button" aria-label="Toggle navigation">Menu</button>
@@ -181,7 +253,10 @@ export function initFooter() {
   mount.innerHTML = `
     <footer class="site-footer">
       <div class="footer-inner">
-        <div><strong style="font-family:var(--font-display);font-size:1.02rem;color:var(--text-primary);">knowUR.STARS</strong> — Look Up. Discover. Know Your Stars.</div>
+        <div class="footer-brand-row">
+          <span class="brand-wordmark footer-wordmark">know<span class="brand-ur">UR</span><span class="brand-star-dot" aria-hidden="true">✦</span><span class="brand-stars">STARS</span></span>
+          <span class="footer-tagline"> — Look Up. Discover. Know Your Stars.</span>
+        </div>
         <div class="mono">ESA Gaia DR3 · Hipparcos (I/239) · CDS SIMBAD · IAU Patterns</div>
       </div>
     </footer>
@@ -478,6 +553,7 @@ export function escapeHtml(str) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  ensureBrandFavicon();
   initNavigation();
   initFooter();
   initAmbientStarfield();

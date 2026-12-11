@@ -86,8 +86,19 @@ def run_silver_pipeline(
                 dedup_stats=dedup_stats,
                 previous_record_count=prev_count,
             )
-            parquet_path = write_silver_parquet(deduped_df, cat, cfg.dataset_version)
             report_path = save_quality_report(run_id, cat, "silver", dq_report)
+
+            if not dq_report["passed"]:
+                failed_checks = [
+                    check["name"] for check in dq_report.get("checks", [])
+                    if not check.get("passed", False)
+                ]
+                raise ValueError(
+                    f"Silver data quality checks failed for {cat}: {', '.join(failed_checks)}. "
+                    f"Report: {report_path}"
+                )
+
+            parquet_path = write_silver_parquet(deduped_df, cat, cfg.dataset_version)
 
             elapsed = round(time.perf_counter() - t0, 3)
             rejected_total = (
@@ -99,7 +110,7 @@ def run_silver_pipeline(
             with warehouse_session() as db:
                 run = db.get(FactPipelineRun, run_id)
                 if run:
-                    run.status = "success" if dq_report["passed"] else "failed"
+                    run.status = "success"
                     run.finished_at = datetime.now(timezone.utc)
                     run.duration_seconds = elapsed
                     run.records_ingested = int(clean_stats["input_rows"])
@@ -118,6 +129,7 @@ def run_silver_pipeline(
                 "silver_parquet": str(parquet_path),
                 "quality_report": dq_report,
                 "records_transformed": int(len(deduped_df)),
+                "passed": True,
             }
         except Exception as exc:
             elapsed = round(time.perf_counter() - t0, 3)

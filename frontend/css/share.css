@@ -1,0 +1,59 @@
+.share-page-header { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.85rem max(1rem, calc((100vw - 1240px) / 2)); border-bottom: 1px solid var(--border-subtle); background: rgba(3, 6, 15, 0.94); }
+.share-page-header .brand-link { display: flex; flex-direction: column; align-items: flex-start; }
+.share-page-header .brand-wordmark { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.1; }
+.share-page-header .brand-sub { margin-top: 0.15rem; color: var(--text-muted); font: 0.58rem var(--font-mono); letter-spacing: 0.13em; text-transform: uppercase; }
+.shared-report[hidden] { display: none; }
+.shared-report-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+.share-page { max-width: 1080px; padding-bottom: 3rem; }
+.share-error { margin: 1rem 0; padding: 1.2rem; color: var(--status-warn); }
+.shared-image-card, .shared-report > .glass-card { margin-top: 1rem; padding: 1rem; }
+.share-section-title { margin: 0 0 0.75rem; font-size: 1.45rem; }
+.shared-image { width: 100%; max-height: 660px; object-fit: contain; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: #02040a; }
+.share-muted { margin: 0.4rem 0 0; color: var(--text-muted); font-size: 0.8rem; }
+.share-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin-top: 0.9rem; }
+.share-metric-card { min-width: 0; padding: 0.9rem; }
+.share-metric-card .kpi-value { font-size: clamp(1.25rem, 2.5vw, 1.8rem); overflow-wrap: anywhere; }
+.share-report-note { color: var(--text-secondary); }
+.share-match-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; margin: 0.7rem 0; }
+.share-match-star { padding: 0.6rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.78rem; }
+.share-explainer, .share-footer-note { color: var(--text-muted); font-size: 0.78rem; }
+.share-footer-note { text-align: center; margin: 1.2rem 0 0; }
+.quality-issue-list { margin: 0 0 0.75rem; padding-left: 1.15rem; color: var(--text-secondary); }
+.share-table-empty { color: var(--text-muted); padding: 0.8rem 0; }
+
+.share-card { margin-top: 1.4rem; }
+.share-privacy { max-width: 90ch; margin: 0 0 0.85rem; font-size: 0.82rem; }
+.share-controls, .share-link-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.share-expiry-label { color: var(--text-secondary); font-size: 0.8rem; }
+.share-controls .select { width: auto; min-width: 100px; }
+.share-link-row { margin-top: 0.7rem; }
+.share-link-row .input { flex: 1 1 260px; min-width: 0; }
+#share-status { margin: 0.65rem 0 0; color: var(--text-secondary); font-size: 0.8rem; }
+#share-status.error { color: var(--status-bad); }
+#share-status.success { color: var(--status-good); }
+.confidence-explainer { margin-top: 1rem; color: var(--text-secondary); font-size: 0.8rem; }
+.confidence-explainer summary { color: var(--accent-cyan); cursor: pointer; }
+.confidence-explainer p { margin: 0.5rem 0 0; }
+
+@media (max-width: 760px) {
+  .share-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .share-match-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .share-summary-grid, .share-match-grid { grid-template-columns: 1fr; }
+  .share-page-header { align-items: flex-start; flex-direction: column; }
+  .share-controls > * { min-height: 44px; }
+  .share-controls .select, .share-link-row .input { flex-basis: 100%; width: 100%; }
+  .share-link-row .btn { min-height: 44px; }
+}
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; color: #111 !important; }
+  body::before, body::after, #ambient-starfield, .share-page-header, #print-report-btn { display: none !important; }
+  .app-shell, .share-page, .shared-report { width: 100%; max-width: none; padding: 0; margin: 0; }
+  .shared-report[hidden] { display: block !important; }
+  .glass-card { color: #111 !important; background: #fff !important; border: 1px solid #bbb !important; box-shadow: none !important; break-inside: avoid; }
+  .page-title, h1, h2, h3, p, th, td, .kpi-label, .kpi-value, .share-muted, .share-explainer { color: #111 !important; }
+  .shared-image { max-height: 130mm; }
+  .share-summary-grid { grid-template-columns: repeat(4, 1fr); }
+}

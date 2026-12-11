@@ -1,0 +1,45 @@
+{
+  "catalogue_code": "gaia_dr3",
+  "total_records": 3634,
+  "valid_records": 3634,
+  "rejected_records": 0,
+  "duplicate_records": 0,
+  "null_parallax_count": 168,
+  "null_spectral_count": 3634,
+  "invalid_coord_count": 0,
+  "invalid_mag_count": 0,
+  "count_drift_pct": 0.0,
+  "passed": true,
+  "checks": [
+    {
+      "name": "non_empty",
+      "passed": true,
+      "observed": 3634
+    },
+    {
+      "name": "required_identifiers",
+      "passed": true,
+      "failures": 0
+    },
+    {
+      "name": "celestial_coordinate_bounds",
+      "passed": true,
+      "failures": 0
+    },
+    {
+      "name": "magnitude_physical_range",
+      "passed": true,
+      "failures": 0
+    },
+    {
+      "name": "no_remaining_duplicates",
+      "passed": true,
+      "failures": 0
+    },
+    {
+      "name": "record_count_stability",
+      "passed": true,
+      "drift_pct": 0.0
+    }
+  ]
+}

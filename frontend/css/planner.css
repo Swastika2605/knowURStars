@@ -1,0 +1,30 @@
+.planner-page { padding-bottom: 3rem; }
+.planner-form-card { padding: 1.1rem; }
+.planner-form-title { margin: 0; font-size: 1.4rem; }
+.planner-privacy { margin: 0.35rem 0 1rem; color: var(--text-muted); font-size: 0.8rem; }
+.planner-hint { margin: -0.5rem 0 1rem; color: var(--text-secondary); font-size: 0.8rem; }
+.planner-fields { display: grid; grid-template-columns: minmax(220px, 1.3fr) repeat(2, minmax(150px, 1fr)); gap: 0.8rem; }
+.planner-field { min-width: 0; }
+.planner-field .input { width: 100%; }
+.planner-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.9rem; }
+.planner-status { min-height: 1.5rem; margin: 0.7rem 0 0; color: var(--text-secondary); font-size: 0.82rem; }
+.planner-status.error { color: var(--status-bad); }
+.planner-results-section { margin-top: 1.8rem; }
+.planner-results-head { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 0.7rem; margin-bottom: 0.8rem; }
+.planner-results-title { margin: 0.15rem 0 0; font-size: clamp(1.55rem, 2.7vw, 2rem); }
+.planner-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.planner-card { padding: 0.95rem; }
+.planner-card-top { display: flex; align-items: start; justify-content: space-between; gap: 0.5rem; }
+.planner-constellation-name { margin: 0; font: 600 1.35rem/1.15 var(--font-display); }
+.planner-code { display: block; margin-top: 0.2rem; color: var(--text-muted); font: 0.68rem var(--font-mono); letter-spacing: 0.06em; }
+.planner-coordinates { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin: 0.8rem 0 0.65rem; color: var(--text-secondary); font: 0.72rem var(--font-mono); }
+.planner-altitude-track { height: 0.32rem; border-radius: 99px; background: rgba(165,188,232,0.12); overflow: hidden; }
+.planner-altitude-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #7dd3fc, #e8c476); }
+.planner-card-below .planner-altitude-fill { background: rgba(125,140,168,0.5); }
+.planner-empty { grid-column: 1 / -1; padding: 1.15rem; color: var(--text-secondary); }
+.planner-caveat { max-width: 95ch; margin: 1rem 0 0; color: var(--text-muted); font-size: 0.76rem; }
+@media (max-width: 740px) {
+  .planner-fields, .planner-results { grid-template-columns: 1fr; }
+  .planner-actions .btn { min-height: 44px; }
+  .planner-card-top { align-items: center; }
+}

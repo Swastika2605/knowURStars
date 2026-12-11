@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Identification Results — knowUR.STARS</title>
-  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/style.css?v=9" />
   <link rel="stylesheet" href="/css/results.css" />
-  <link rel="stylesheet" href="/css/responsive.css" />
+  <link rel="stylesheet" href="/css/share.css?v=1" />
+  <link rel="stylesheet" href="/css/responsive.css?v=9" />
 </head>
 <body>
   <canvas id="ambient-starfield" aria-hidden="true"></canvas>
@@ -57,6 +58,12 @@
             </p>
             <div class="confidence-bars" id="confidence-bars"></div>
             <div id="plate-info-box" style="margin-top: 1rem;"></div>
+            <details class="confidence-explainer">
+              <summary>How to interpret these scores</summary>
+              <p><strong>Image quality</strong> describes whether the input frame has usable focus, noise, and sky contrast.</p>
+              <p><strong>Star detection confidence</strong> describes the consistency of detected star candidates.</p>
+              <p><strong>Constellation confidence</strong> summarizes pattern coverage, geometric residual, and separation from other candidate matches. These are evidence scores, not probabilities that an identification is certainly correct.</p>
+            </details>
           </section>
 
           <section class="glass-card" id="selected-star-card">
@@ -89,12 +96,79 @@
           </table>
         </div>
       </section>
+
+      <section class="glass-card share-card" aria-labelledby="share-report-title">
+        <h2 id="share-report-title" style="margin-top: 0;">Share a read-only report</h2>
+        <p class="page-subtitle share-privacy">Anyone with the link can view the image and analysis until it expires. The public report omits your account, filename, notes, and location; the shared image is resized and re-encoded to remove EXIF metadata.</p>
+        <div class="share-controls">
+          <label class="share-expiry-label" for="share-expiry-days">Link expires after</label>
+          <select id="share-expiry-days" class="select">
+            <option value="7" selected>7 days</option>
+            <option value="1">1 day</option>
+            <option value="30">30 days</option>
+          </select>
+          <button id="create-share-btn" class="btn btn-primary btn-sm" type="button" disabled>Create share link</button>
+          <button id="revoke-share-btn" class="btn btn-secondary btn-sm" type="button" disabled>Revoke active link</button>
+        </div>
+        <div class="share-link-row">
+          <input id="share-link-input" class="input" type="url" readonly aria-label="Public report link" placeholder="A link will appear here after you create one." />
+          <button id="copy-share-btn" class="btn btn-secondary btn-sm" type="button" disabled>Copy link</button>
+        </div>
+        <p id="share-status" role="status" aria-live="polite">Loading sharing status…</p>
+      </section>
+
+      <section class="glass-card journal-card" aria-labelledby="journal-title">
+        <h2 id="journal-title" style="margin-top: 0;">Observation Journal</h2>
+        <p class="page-subtitle journal-privacy">Notes, site, and equipment are private to this observation. Location and journal details are excluded from shared reports.</p>
+        <form id="journal-form">
+          <div class="journal-fields">
+            <div class="journal-field journal-wide">
+              <label class="field-label" for="journal-notes">Notes</label>
+              <textarea id="journal-notes" class="input" rows="3" maxlength="2000" placeholder="What did you observe? Add conditions, targets, or follow-up ideas."></textarea>
+            </div>
+            <div class="journal-field">
+              <label class="field-label" for="journal-location-label">Site label (optional)</label>
+              <input id="journal-location-label" class="input" maxlength="120" placeholder="e.g. Backyard, North Ridge" />
+            </div>
+            <div class="journal-field">
+              <label class="field-label" for="journal-latitude">Latitude (°)</label>
+              <input id="journal-latitude" class="input" type="number" min="-90" max="90" step="any" inputmode="decimal" />
+            </div>
+            <div class="journal-field">
+              <label class="field-label" for="journal-longitude">Longitude (°)</label>
+              <input id="journal-longitude" class="input" type="number" min="-180" max="180" step="any" inputmode="decimal" />
+            </div>
+            <div class="journal-field journal-wide">
+              <label class="field-label" for="journal-equipment">Camera, lens, or telescope</label>
+              <input id="journal-equipment" class="input" maxlength="160" placeholder="e.g. DSLR with 50 mm lens" />
+            </div>
+            <div class="journal-field">
+              <label class="field-label" for="journal-focal-length">Focal length (mm)</label>
+              <input id="journal-focal-length" class="input" type="number" min="0.01" max="2000" step="any" inputmode="decimal" />
+            </div>
+            <div class="journal-field">
+              <label class="field-label" for="journal-exposure">Exposure (seconds)</label>
+              <input id="journal-exposure" class="input" type="number" min="0.01" max="3600" step="any" inputmode="decimal" />
+            </div>
+            <div class="journal-field">
+              <label class="field-label" for="journal-iso">ISO / gain</label>
+              <input id="journal-iso" class="input" type="number" min="1" max="512000" step="1" inputmode="numeric" />
+            </div>
+          </div>
+          <div class="journal-actions">
+            <button id="journal-save-btn" class="btn btn-primary btn-sm" type="submit" disabled>Save journal</button>
+            <span id="journal-status" role="status" aria-live="polite">Loading private journal…</span>
+          </div>
+        </form>
+      </section>
     </main>
 
     <div id="site-footer-mount"></div>
   </div>
 
-  <script type="module" src="/js/main.js?v=6"></script>
+  <script type="module" src="/js/main.js?v=9"></script>
   <script type="module" src="/js/star-overlay.js?v=2"></script>
+  <script type="module" src="/js/observation-journal.js?v=1"></script>
+  <script type="module" src="/js/share-report.js?v=1"></script>
 </body>
 </html>

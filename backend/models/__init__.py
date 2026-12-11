@@ -1,1 +1,1 @@
-"""PyTorch CV models for astronomical image restoration and PSF verification."""
+"""Astronomical image-processing and point-spread-function utilities."""

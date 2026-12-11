@@ -8,6 +8,7 @@ from typing import Tuple
 from fastapi import HTTPException, UploadFile
 
 from backend.config import settings
+from backend.utils.image_utils import get_encoded_image_dimensions
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -54,6 +55,13 @@ def validate_image_bytes(data: bytes, filename: str, content_type: str | None) -
             detail="File content does not match a valid JPEG, PNG, or WebP image signature.",
         )
 
+    try:
+        get_encoded_image_dimensions(data)
+    except ValueError as exc:
+        if "maximum decoded pixel count" in str(exc):
+            raise HTTPException(status_code=413, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     return ext
 
 
@@ -91,8 +99,8 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def cleanup_orphaned_guest_uploads(max_age_hours: int = 24) -> int:
-    """Remove old anonymous/orphaned files in UPLOADS_DIR older than max_age_hours."""
+def cleanup_orphaned_uploads(referenced_paths: set[str], max_age_hours: int = 24) -> int:
+    """Remove only old upload files that are not referenced by an observation."""
     import time
 
     cutoff = time.time() - (max_age_hours * 3600)
@@ -103,7 +111,8 @@ def cleanup_orphaned_guest_uploads(max_age_hours: int = 24) -> int:
         for item in folder.iterdir():
             if item.is_file():
                 try:
-                    if item.stat().st_mtime < cutoff:
+                    rel_path = "/uploads/" + item.relative_to(settings.UPLOADS_DIR).as_posix()
+                    if rel_path not in referenced_paths and item.stat().st_mtime < cutoff:
                         item.unlink(missing_ok=True)
                         removed += 1
                 except OSError:

@@ -1,29 +1,6 @@
-"""Point-Spread Function (PSF) verification & PyTorch candidate scorer for star detection."""
+"""Analytical point-spread-function symmetry scoring for star candidates."""
 
 import numpy as np
-import torch
-import torch.nn as nn
-
-
-class PSFScoreNet(nn.Module):
-    """Compact 2D CNN scoring 11x11 star candidate patches vs. hot-pixel/edge artifacts."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Conv2d(1, 8, kernel_size=3, padding=1),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d(2),
-            nn.Conv2d(8, 16, kernel_size=3, padding=1),
-            nn.ReLU(inplace=True),
-            nn.AdaptiveAvgPool2d((1, 1)),
-            nn.Flatten(),
-            nn.Linear(16, 1),
-            nn.Sigmoid(),
-        )
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.net(x)
 
 
 def evaluate_psf_symmetry(patch: np.ndarray) -> float:

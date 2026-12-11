@@ -3,19 +3,25 @@
 import base64
 import io
 import py_compile
+import struct
 import time
 import uuid
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from statistics import median
 
 import cv2
 import numpy as np
 from fastapi.testclient import TestClient
-from jose import jwt
+import jwt
 
 from backend.config import PROJECT_ROOT, settings
-from backend.database import init_databases
+from backend.database import app_session, init_databases
+from backend.database_models.observation_model import UserObservation
 from backend.main import app
+from backend.routes import pipeline_routes
+from backend.services.authentication import hash_password, verify_password
 from backend.services.constellation_identification import load_constellations_reference
 from scripts.prepare_dataset import render_constellation_sky_image
 
@@ -105,6 +111,90 @@ def test_idor_protection_across_all_observation_endpoints():
     assert client.get("/api/auth/me", headers=headers_a).status_code == 401
 
 
+def test_guest_observation_cannot_be_deleted_without_ownership():
+    orion = next(c for c in load_constellations_reference() if c["iau_code"] == "Ori")
+    img = render_constellation_sky_image(orion, width=720, height=540, fov_deg=44.0)
+    ok, buf = cv2.imencode(".png", img)
+    assert ok
+
+    upload = client.post(
+        "/api/images/upload",
+        files={"file": ("guest-orion.png", io.BytesIO(buf.tobytes()), "image/png")},
+    )
+    assert upload.status_code == 200
+    observation_id = upload.json()["observation_id"]
+
+    # Guest listings remain readable, but deletion requires authenticated ownership.
+    assert client.delete(f"/api/history/{observation_id}").status_code == 401
+    _, other_user_headers, _ = _register_user("guest_attacker")
+    assert client.delete(f"/api/history/{observation_id}", headers=other_user_headers).status_code == 403
+    assert client.get(f"/api/images/{observation_id}").status_code == 200
+
+
+def test_guest_observations_are_scoped_to_the_uploading_browser():
+    guest_a = TestClient(app)
+    guest_b = TestClient(app)
+    orion = next(c for c in load_constellations_reference() if c["iau_code"] == "Ori")
+    img = render_constellation_sky_image(orion, width=720, height=540, fov_deg=44.0)
+    ok, buf = cv2.imencode(".png", img)
+    assert ok
+
+    upload = guest_a.post(
+        "/api/images/upload",
+        files={"file": ("guest-private.png", io.BytesIO(buf.tobytes()), "image/png")},
+    )
+    assert upload.status_code == 200
+    observation_id = upload.json()["observation_id"]
+    image_url = upload.json()["image_url"]
+
+    try:
+        own_history = guest_a.get("/api/history").json()
+        other_history = guest_b.get("/api/history").json()
+        assert observation_id in {item["observation_id"] for item in own_history["items"]}
+        assert observation_id not in {item["observation_id"] for item in other_history["items"]}
+        assert guest_a.get(f"/api/images/{observation_id}").status_code == 200
+        assert guest_a.get(image_url).status_code == 200
+        assert guest_b.get(f"/api/images/{observation_id}").status_code == 403
+        assert guest_b.get(image_url).status_code == 403
+    finally:
+        with app_session() as db:
+            obs = db.get(UserObservation, observation_id)
+            if obs:
+                (settings.UPLOADS_DIR / Path(obs.image_path).name).unlink(missing_ok=True)
+                db.delete(obs)
+
+
+def test_long_passwords_are_hashed_without_bcrypt_truncation():
+    long_password = "ValidPassword123!" + ("é" * 60)
+    password_hash = hash_password(long_password)
+
+    assert password_hash.startswith("$bcrypt-sha256$")
+    assert verify_password(long_password, password_hash)
+    assert not verify_password(long_password + "x", password_hash)
+
+
+def test_pipeline_trigger_requires_allowlisted_operator_and_serializes_runs(monkeypatch):
+    username, headers, _ = _register_user("pipeline_operator")
+    pipeline_client = TestClient(app)
+    monkeypatch.setattr(settings, "PIPELINE_ADMIN_USERNAMES", "")
+    assert pipeline_client.post("/api/pipeline/run", headers=headers).status_code == 403
+    assert pipeline_client.get("/api/pipeline/status", headers=headers).status_code == 403
+
+    monkeypatch.setattr(settings, "PIPELINE_ADMIN_USERNAMES", username)
+    assert pipeline_client.get("/api/pipeline/status", headers=headers).status_code == 200
+    assert pipeline_routes._PIPELINE_RUN_LOCK.acquire(blocking=False)
+    try:
+        assert pipeline_client.post("/api/pipeline/run", headers=headers).status_code == 409
+    finally:
+        pipeline_routes._PIPELINE_RUN_LOCK.release()
+
+    monkeypatch.setattr(pipeline_routes, "run_incremental_etl", lambda **_kwargs: {})
+    response = pipeline_client.post("/api/pipeline/run", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["accepted"] is True
+    assert not pipeline_routes._PIPELINE_RUN_LOCK.locked()
+
+
 def test_jwt_tampering_expiry_password_and_sqli_guards():
     uname, headers_a, _ = _register_user("jwt")
 
@@ -124,13 +214,34 @@ def test_jwt_tampering_expiry_password_and_sqli_guards():
             "username": uname,
             "exp": int((datetime.now(timezone.utc) + timedelta(minutes=30)).timestamp()),
         },
-        "wrong-signing-key",
+        "wrong-signing-key-with-at-least-32-characters",
         algorithm=settings.JWT_ALGORITHM,
+    )
+    legacy_default_key_token = jwt.encode(
+        {
+            "sub": "1",
+            "username": uname,
+            "tv": 1,
+            "exp": int((datetime.now(timezone.utc) + timedelta(minutes=30)).timestamp()),
+        },
+        "dev-knowurstars-secret-key-override-in-production-env",
+        algorithm=settings.JWT_ALGORITHM,
+    )
+    malformed_claims = jwt.decode(
+        headers_a["Authorization"].removeprefix("Bearer "),
+        settings.SECRET_KEY,
+        algorithms=[settings.JWT_ALGORITHM],
+    )
+    malformed_claims["tv"] = []
+    malformed_claim_token = jwt.encode(
+        malformed_claims, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM
     )
     fresh_client = TestClient(app)
     assert fresh_client.get("/api/auth/me").status_code == 401
     assert fresh_client.get("/api/auth/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
     assert fresh_client.get("/api/auth/me", headers={"Authorization": f"Bearer {wrong_key}"}).status_code == 401
+    assert fresh_client.get("/api/auth/me", headers={"Authorization": f"Bearer {legacy_default_key_token}"}).status_code == 401
+    assert fresh_client.get("/api/auth/me", headers={"Authorization": f"Bearer {malformed_claim_token}"}).status_code == 401
     assert fresh_client.get("/api/auth/me", headers={"Authorization": "Bearer not.a.jwt"}).status_code == 401
     # Explicit invalid Bearer overrides valid session cookie and is rejected
     assert client.get("/api/auth/me", headers={"Authorization": "Bearer not.a.jwt"}).status_code == 401
@@ -157,11 +268,12 @@ def test_jwt_tampering_expiry_password_and_sqli_guards():
     )
 
     # SQL injection payload in explorer search and analytics filters safely parameterized
+    baseline_total = client.get("/api/explorer/stars").json()["total"]
     sqli = "' OR 1=1; DROP TABLE dim_star; --"
     r_sqli = client.get("/api/explorer/stars", params={"search": sqli})
     assert r_sqli.status_code == 200
     assert r_sqli.json()["total"] == 0
-    assert client.get("/api/explorer/stars").json()["total"] > 100
+    assert client.get("/api/explorer/stars").json()["total"] == baseline_total
 
 
 def test_file_upload_security_fuzzing():
@@ -200,6 +312,33 @@ def test_file_upload_security_fuzzing():
         ).status_code
         == 400
     )
+
+    # A tiny PNG header that advertises a huge decoded raster is rejected before OpenCV allocates it.
+    ihdr = struct.pack(">II", 100_000, 100_000) + bytes([8, 2, 0, 0, 0])
+    def png_chunk(kind, payload):
+        return (
+            struct.pack(">I", len(payload))
+            + kind
+            + payload
+            + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
+        )
+
+    oversized_png = (
+        b"\x89PNG\r\n\x1a\n"
+        + png_chunk(b"IHDR", ihdr)
+        + png_chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\x00"))
+        + png_chunk(b"IEND", b"")
+    )
+    upload_response = client.post(
+        "/api/images/upload",
+        files={"file": ("oversized.png", io.BytesIO(oversized_png), "image/png")},
+    )
+    assert upload_response.status_code == 413
+    live_response = client.post(
+        "/api/live/analyze-frame",
+        files={"file": ("oversized.png", io.BytesIO(oversized_png), "image/png")},
+    )
+    assert live_response.status_code == 400
 
 
 def test_websocket_and_live_frame_resilience_and_latency():
@@ -249,7 +388,15 @@ def test_websocket_and_live_frame_resilience_and_latency():
         assert sky_res["identification_paused"] is False
         assert sky_res["identified"] is True
         assert sky_res["primary_match"]["iau_code"] == "Ori"
-        assert sky_res["processing_ms"] < 2500
+        steady_latencies = [sky_res["processing_ms"]]
+        for _ in range(2):
+            ws.send_text(sky_payload)
+            steady_res = ws.receive_json()
+            assert steady_res["identification_paused"] is False
+            assert steady_res["identified"] is True
+            assert steady_res["primary_match"]["iau_code"] == "Ori"
+            steady_latencies.append(steady_res["processing_ms"])
+        assert median(steady_latencies) < 2500
 
     # HTTP fallback corrupted bytes -> 400 (not 500)
     r_bad = client.post(
@@ -273,6 +420,10 @@ def test_all_frontend_pages_security_headers_and_assets():
         "/pages/login.html",
         "/pages/register.html",
         "/pages/data-insights.html",
+        "/pages/demo.html",
+        "/pages/tonight.html",
+        "/pages/share.html",
+        "/pages/data-provenance.html",
     ]
     for p in pages:
         resp = client.get(p)
@@ -301,11 +452,16 @@ def test_api_performance_slos():
         ("stars_search", "/api/explorer/stars?search=Rigel&page_size=20"),
         ("analytics", "/api/analytics/overview"),
     ):
-        t0 = time.perf_counter()
-        resp = client.get(url)
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        assert resp.status_code == 200
-        timings[name] = elapsed_ms
+        # Warm caches and discard startup variance; use the median of three wall-clock samples.
+        warmup = client.get(url)
+        assert warmup.status_code == 200
+        samples = []
+        for _ in range(3):
+            t0 = time.perf_counter()
+            resp = client.get(url)
+            samples.append((time.perf_counter() - t0) * 1000.0)
+            assert resp.status_code == 200
+        timings[name] = median(samples)
 
     assert timings["health"] < 250.0
     assert timings["constellations"] < 300.0

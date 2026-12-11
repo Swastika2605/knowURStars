@@ -12,8 +12,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.config import PROJECT_ROOT, settings
-from backend.database import init_databases
-from backend.utils.file_utils import cleanup_orphaned_guest_uploads
+from backend.database import app_session, init_databases
+from backend.database_models.observation_model import UserObservation
+from backend.services.authentication import (
+    GUEST_COOKIE_NAME,
+    new_guest_session_token,
+)
+from backend.utils.file_utils import cleanup_orphaned_uploads
 from backend.routes import (
     analytics_routes,
     auth_routes,
@@ -24,7 +29,9 @@ from backend.routes import (
     image_routes,
     live_routes,
     pipeline_routes,
+    provenance_routes,
     quality_routes,
+    share_routes,
     star_routes,
 )
 
@@ -33,7 +40,17 @@ from backend.routes import (
 async def lifespan(_app: FastAPI):
     settings.ensure_directories()
     init_databases()
-    cleanup_orphaned_guest_uploads(max_age_hours=24)
+    with app_session() as db:
+        referenced_paths = {
+            path for (path,) in db.query(UserObservation.image_path).all()
+        }
+        referenced_paths.update(
+            path
+            for (path,) in db.query(UserObservation.enhanced_image_path)
+            .filter(UserObservation.enhanced_image_path.is_not(None))
+            .all()
+        )
+    cleanup_orphaned_uploads(referenced_paths=referenced_paths, max_age_hours=24)
     yield
 
 
@@ -43,6 +60,33 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def ensure_guest_session_cookie(request, call_next):
+    token = request.cookies.get(GUEST_COOKIE_NAME)
+    created = (
+        not token
+        or len(token) != 43
+        or not token.isascii()
+        or any(not (char.isalnum() or char in "_-") for char in token)
+    )
+    if created:
+        token = new_guest_session_token()
+    request.state.guest_session_token = token
+
+    response = await call_next(request)
+    if created:
+        response.set_cookie(
+            key=GUEST_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            secure=settings.APP_ENV.lower() not in {"development", "test"},
+            samesite="lax",
+            max_age=60 * 60 * 24 * 30,
+            path="/",
+        )
+    return response
 
 app.add_middleware(
     CORSMiddleware,
@@ -61,6 +105,7 @@ _RATE_LIMIT_RULES = {
     "/api/auth/register": 25,
     "/api/images/upload": 60,
     "/api/pipeline/run": 15,
+    "/api/provenance": 120,
 }
 
 _CSP_POLICY = (
@@ -80,16 +125,23 @@ _CSP_POLICY = (
 @app.middleware("http")
 async def add_frontend_revalidation_headers(request, call_next):
     path = request.url.path
-    if request.method == "POST" and path in _RATE_LIMIT_RULES:
-        max_per_min = _RATE_LIMIT_RULES[path]
+    rate_limit = _RATE_LIMIT_RULES.get(path)
+    rate_bucket_path = path
+    if request.method == "POST" and path.startswith("/api/history/") and path.endswith("/share"):
+        rate_limit = 12
+        rate_bucket_path = "/api/history/*/share"
+    elif request.method == "GET" and path.startswith("/api/share/"):
+        rate_limit = 120
+        rate_bucket_path = "/api/share/*"
+    if request.method in {"GET", "POST"} and rate_limit is not None:
         client_ip = request.client.host if request.client else "unknown"
-        bucket_key = f"{client_ip}:{path}"
+        bucket_key = f"{client_ip}:{rate_bucket_path}"
         now = time.monotonic()
         with _RATE_LOCK:
             dq = _RATE_BUCKETS[bucket_key]
             while dq and now - dq[0] > 60.0:
                 dq.popleft()
-            if len(dq) >= max_per_min:
+            if len(dq) >= rate_limit:
                 return JSONResponse(
                     status_code=429,
                     content={"detail": "Rate limit exceeded. Please wait briefly before retrying."},
@@ -102,9 +154,11 @@ async def add_frontend_revalidation_headers(request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("X-XSS-Protection", "0")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=(self)")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(self), microphone=(), camera=(self)")
     response.headers.setdefault("Content-Security-Policy", _CSP_POLICY)
-    if path.startswith(("/api/auth/", "/api/history", "/api/images/", "/uploads/")):
+    if path == "/pages/share.html" or path.startswith("/api/share/"):
+        response.headers["Referrer-Policy"] = "no-referrer"
+    if path.startswith(("/api/auth/", "/api/history", "/api/images/", "/api/share/", "/api/provenance", "/uploads/")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         response.headers["Pragma"] = "no-cache"
     elif path == "/" or path.startswith(("/css/", "/js/", "/pages/")):
@@ -124,6 +178,8 @@ app.include_router(explorer_routes.router)
 app.include_router(history_routes.router)
 app.include_router(analytics_routes.router)
 app.include_router(pipeline_routes.router)
+app.include_router(provenance_routes.router)
+app.include_router(share_routes.router)
 
 
 @app.get("/api/health")

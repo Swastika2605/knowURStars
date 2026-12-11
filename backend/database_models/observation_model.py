@@ -20,6 +20,7 @@ class UserObservation(AppBase):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    guest_session_hash = Column(String(64), nullable=True, index=True)
     image_filename = Column(String(255), nullable=False)
     image_path = Column(String(512), nullable=False)
     enhanced_image_path = Column(String(512), nullable=True)
@@ -41,5 +42,7 @@ class UserObservation(AppBase):
     star_detection_confidence = Column(Float, nullable=True)
     constellation_match_confidence = Column(Float, nullable=True)
     plate_solution_json = Column(Text, nullable=True)
+    match_summary_json = Column(Text, nullable=True)
     processing_status = Column(String(32), default="uploaded", nullable=False, index=True)
     notes = Column(Text, nullable=True)
+    journal_json = Column(Text, nullable=True)

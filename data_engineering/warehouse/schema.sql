@@ -4,7 +4,7 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 -- Dimension Tables
-\i dimensions.sql
+\ir dimensions.sql
 
 -- Fact Tables
-\i facts.sql
+\ir facts.sql

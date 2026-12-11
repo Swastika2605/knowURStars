@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from backend.config import settings
@@ -11,7 +11,12 @@ from backend.database import get_app_db
 from backend.database_models.observation_model import UserObservation
 from backend.database_models.user_model import User
 from backend.schemas.star_schema import StarDetectionResponse
-from backend.services.authentication import assert_observation_access, get_current_user_optional
+from backend.services.authentication import (
+    assert_observation_access,
+    get_current_user_optional,
+    get_guest_session_token,
+    hash_guest_session_token,
+)
 from backend.services.confidence_calculation import compute_star_detection_confidence
 from backend.services.star_detection import detect_star_candidates
 from backend.services.star_filtering import filter_star_candidates
@@ -23,6 +28,7 @@ router = APIRouter(prefix="/api/stars", tags=["Star Detection"])
 @router.post("/detect/{observation_id}", response_model=StarDetectionResponse)
 def detect_stars_for_observation(
     observation_id: int,
+    request: Request,
     use_enhanced: bool = Query(default=False),
     current_user: Optional[User] = Depends(get_current_user_optional),
     db: Session = Depends(get_app_db),
@@ -30,7 +36,11 @@ def detect_stars_for_observation(
     obs = db.get(UserObservation, observation_id)
     if obs is None:
         raise HTTPException(status_code=404, detail="Observation not found.")
-    assert_observation_access(obs, current_user)
+    assert_observation_access(
+        obs,
+        current_user,
+        hash_guest_session_token(get_guest_session_token(request)),
+    )
 
     orig_path = settings.UPLOADS_DIR / Path(obs.image_path).name
     if not orig_path.exists():

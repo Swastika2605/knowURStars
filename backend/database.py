@@ -94,12 +94,19 @@ def init_databases() -> None:
     from sqlalchemy import text
     import backend.database_models.user_model  # noqa: F401
     import backend.database_models.observation_model  # noqa: F401
+    import backend.database_models.share_model  # noqa: F401
     import backend.database_models.star_model  # noqa: F401
     import backend.database_models.catalogue_model  # noqa: F401
     import backend.database_models.pipeline_model  # noqa: F401
 
     AppBase.metadata.create_all(bind=app_engine)
     WarehouseBase.metadata.create_all(bind=warehouse_engine)
+
+    # Render and other managed PostgreSQL providers may start without PostGIS
+    # enabled, while the warehouse schema includes spatial indexes.
+    if settings.is_postgres_warehouse:
+        with warehouse_engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis;"))
 
     # Non-destructive column migration for existing local databases
     with app_engine.begin() as conn:
@@ -109,6 +116,10 @@ def init_databases() -> None:
             conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_id VARCHAR(32) NOT NULL DEFAULT 'initial';"))
             conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1;"))
             conn.execute(text("ALTER TABLE password_reset_tokens ADD COLUMN IF NOT EXISTS failed_attempts INTEGER NOT NULL DEFAULT 0;"))
+            conn.execute(text("ALTER TABLE user_observations ADD COLUMN IF NOT EXISTS guest_session_hash VARCHAR(64);"))
+            conn.execute(text("ALTER TABLE user_observations ADD COLUMN IF NOT EXISTS journal_json TEXT;"))
+            conn.execute(text("ALTER TABLE user_observations ADD COLUMN IF NOT EXISTS match_summary_json TEXT;"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_user_observations_guest_session_hash ON user_observations (guest_session_hash);"))
         else:
             cols = {
                 row[1]
@@ -122,6 +133,17 @@ def init_databases() -> None:
                 conn.execute(text("ALTER TABLE users ADD COLUMN avatar_id VARCHAR(32) NOT NULL DEFAULT 'initial';"))
             if "token_version" not in cols:
                 conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1;"))
+            observation_cols = {
+                row[1]
+                for row in conn.execute(text("PRAGMA table_info(user_observations);")).fetchall()
+            }
+            if "guest_session_hash" not in observation_cols:
+                conn.execute(text("ALTER TABLE user_observations ADD COLUMN guest_session_hash VARCHAR(64);"))
+            if "journal_json" not in observation_cols:
+                conn.execute(text("ALTER TABLE user_observations ADD COLUMN journal_json TEXT;"))
+            if "match_summary_json" not in observation_cols:
+                conn.execute(text("ALTER TABLE user_observations ADD COLUMN match_summary_json TEXT;"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_user_observations_guest_session_hash ON user_observations (guest_session_hash);"))
             prt_cols = {
                 row[1]
                 for row in conn.execute(text("PRAGMA table_info(password_reset_tokens);")).fetchall()

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Take a short guided tour of night-sky image quality checks and constellation matching." />
+  <title>Guided Sample Observation — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css?v=9" />
+  <link rel="stylesheet" href="/css/responsive.css?v=9" />
+  <link rel="stylesheet" href="/css/demo.css?v=1" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+    <main class="container demo-page">
+      <header class="page-header">
+        <div class="eyebrow">Three-minute walkthrough</div>
+        <h1 class="page-title">A first look at your sky results</h1>
+        <p class="page-subtitle">Follow one example from image quality to a constellation match. This is an educational illustration, not a measured photo or a live analysis.</p>
+      </header>
+
+      <section class="demo-layout" id="guided-demo" data-demo-step="1" aria-labelledby="demo-step-title">
+        <div class="glass-card demo-visual-card">
+          <div class="demo-image-label"><span class="demo-label-dot"></span> Illustrative Orion reference pattern</div>
+          <svg class="demo-star-chart" viewBox="0 0 480 440" role="img" aria-labelledby="demo-chart-title demo-chart-desc">
+            <title id="demo-chart-title">Illustrative Orion star pattern</title>
+            <desc id="demo-chart-desc">A labeled diagram of Orion’s key stars and connecting lines, based on the site’s reference coordinates.</desc>
+            <defs>
+              <radialGradient id="demo-sky-glow"><stop stop-color="#1b3762" stop-opacity=".65"/><stop offset="1" stop-color="#050914" stop-opacity="0"/></radialGradient>
+              <filter id="demo-star-glow" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="480" height="440" rx="12" fill="#050914"/>
+            <ellipse cx="240" cy="220" rx="230" ry="205" fill="url(#demo-sky-glow)"/>
+            <g class="demo-grid" stroke="#8fb4df" stroke-opacity=".1" stroke-width="1">
+              <path d="M40 110H440M40 220H440M40 330H440M120 35V405M240 35V405M360 35V405"/>
+            </g>
+            <g class="demo-constellation-lines" fill="none" stroke="#7dd3fc" stroke-width="1.7" stroke-opacity=".8">
+              <path d="M165 172L256 209L225 165L165 172M256 209L235 288L222 299L209 308M165 172L209 308M235 288L313 383L188 401L209 308"/>
+            </g>
+            <g class="demo-stars" fill="#eaf7ff" filter="url(#demo-star-glow)">
+              <circle cx="165" cy="172" r="6"/><circle cx="313" cy="383" r="5.2"/>
+              <circle cx="256" cy="209" r="4.7"/><circle cx="235" cy="288" r="3.8"/>
+              <circle cx="222" cy="299" r="4.1"/><circle cx="209" cy="308" r="3.7"/>
+              <circle cx="188" cy="401" r="3.5"/><circle cx="225" cy="165" r="3"/>
+            </g>
+            <g class="demo-star-labels" fill="#d9e6f7" font-family="ui-monospace, monospace" font-size="11">
+              <text x="111" y="162">Betelgeuse</text><text x="320" y="389">Rigel</text>
+              <text x="263" y="204">Bellatrix</text><text x="239" y="279">Mintaka</text>
+              <text x="174" y="417">Saiph</text><text x="229" y="151">Meissa</text>
+              <text x="224" y="322">Alnitak</text><text x="228" y="294">Alnilam</text>
+            </g>
+            <g class="demo-quality-overlay">
+              <rect x="22" y="22" width="173" height="34" rx="6" fill="#0a1325" stroke="#e8c476" stroke-opacity=".7"/>
+              <circle cx="39" cy="39" r="4" fill="#34d399"/>
+              <text x="51" y="43" fill="#f0d79f" font-family="ui-monospace, monospace" font-size="11">FOCUS · NOISE · TRAILS</text>
+            </g>
+            <g class="demo-match-overlay">
+              <rect x="283" y="22" width="173" height="34" rx="6" fill="#0a1325" stroke="#7dd3fc" stroke-opacity=".8"/>
+              <text x="298" y="43" fill="#a8e4ff" font-family="ui-monospace, monospace" font-size="11">REFERENCE ALIGNMENT</text>
+            </g>
+          </svg>
+          <p class="demo-disclaimer">Diagram uses published Orion reference-star coordinates. The lines and labels explain the workflow; they are not detections from an uploaded image.</p>
+        </div>
+
+        <div class="glass-card demo-guide-card">
+          <div class="demo-step-count" id="demo-step-count" aria-live="polite">STEP 1 OF 3</div>
+          <h2 id="demo-step-title">Check whether the frame is usable</h2>
+          <p class="page-subtitle demo-step-copy" id="demo-step-copy" aria-live="polite">The analyzer looks at focus, noise, sky brightness, star trails, and other image-quality signals. These checks help explain when a photo may be hard to solve.</p>
+          <div class="demo-step-track" aria-label="Walkthrough progress">
+            <span class="demo-step-dot active" data-step-dot="1"></span>
+            <span class="demo-step-dot" data-step-dot="2"></span>
+            <span class="demo-step-dot" data-step-dot="3"></span>
+          </div>
+          <div class="demo-controls">
+            <button class="btn btn-secondary btn-sm" id="demo-back" type="button" disabled>Back</button>
+            <button class="btn btn-primary btn-sm" id="demo-next" type="button">Next step</button>
+          </div>
+          <div class="demo-actions">
+            <a href="/pages/upload.html" class="btn btn-primary">Analyze my photo</a>
+            <a href="/pages/learning.html" class="btn btn-secondary">Read the results guide</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div id="site-footer-mount"></div>
+  </div>
+  <script type="module" src="/js/main.js?v=9"></script>
+  <script type="module" src="/js/demo.js?v=1"></script>
+</body>
+</html>

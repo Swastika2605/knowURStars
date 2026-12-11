@@ -1,23 +1,37 @@
-version: "3.9"
-
 services:
   postgres:
     image: postgis/postgis:16-3.4
     container_name: knowurstars-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-knowurstars}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-knowurstars}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Compose}"
       POSTGRES_DB: ${POSTGRES_DB:-knowurstars}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./data_engineering/warehouse/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U knowurstars"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-knowurstars} -d ${POSTGRES_DB:-knowurstars}"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  warehouse-init:
+    image: postgis/postgis:16-3.4
+    container_name: knowurstars-warehouse-init
+    entrypoint: ["/bin/bash", "/opt/scripts/ensure-warehouse.sh"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-knowurstars}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Compose}"
+      POSTGRES_DB: ${POSTGRES_DB:-knowurstars}
+    volumes:
+      - ./docker/ensure-warehouse.sh:/opt/scripts/ensure-warehouse.sh:ro
+      - ./data_engineering/warehouse:/opt/warehouse:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   backend:
     build:
@@ -25,15 +39,29 @@ services:
       dockerfile: Dockerfile
     container_name: knowurstars-backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8001}:8000"
     environment:
-      DATABASE_URL: postgresql+psycopg2://knowurstars:knowurstars@postgres:5432/knowurstars
-      WAREHOUSE_DATABASE_URL: postgresql+psycopg2://knowurstars:knowurstars@postgres:5432/knowurstars_warehouse
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-false}
+      SECRET_KEY: ${SECRET_KEY:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:8001,http://localhost:8001}
+      GAIA_TAP_URL: ${GAIA_TAP_URL:-https://gea.esac.esa.int/tap-server/tap/sync}
+      VIZIER_TAP_URL: ${VIZIER_TAP_URL:-https://gea.esac.esa.int/tap-server/tap/sync}
+      SIMBAD_TAP_URL: ${SIMBAD_TAP_URL:-https://simbad.cds.unistra.fr/simbad/sim-tap/sync}
+      DATABASE_URL: "postgresql+psycopg2://${POSTGRES_USER:-knowurstars}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Compose}@postgres:5432/${POSTGRES_DB:-knowurstars}"
+      WAREHOUSE_DATABASE_URL: "postgresql+psycopg2://${POSTGRES_USER:-knowurstars}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Compose}@postgres:5432/knowurstars_warehouse"
+      PIPELINE_ADMIN_USERNAMES: ${PIPELINE_ADMIN_USERNAMES:-}
       STORAGE_ROOT: /app/storage
       UPLOADS_DIR: /app/uploads
     depends_on:
-      postgres:
-        condition: service_healthy
+      warehouse-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     volumes:
       - ./storage:/app/storage
       - ./uploads:/app/uploads
@@ -43,11 +71,11 @@ services:
     container_name: knowurstars-airflow
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://knowurstars:knowurstars@postgres:5432/knowurstars
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://${POSTGRES_USER:-knowurstars}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Compose}@postgres:5432/${POSTGRES_DB:-knowurstars}"
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__WEBSERVER__WEB_SERVER_PORT: "8080"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./data_engineering/orchestration/dags:/opt/airflow/dags
       - ./data_engineering:/opt/airflow/data_engineering

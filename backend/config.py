@@ -1,7 +1,8 @@
 """Application configuration for knowUR.STARS."""
 
 from pathlib import Path
-from typing import List
+import secrets
+from typing import List, Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -18,14 +19,17 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "knowUR.STARS"
     APP_ENV: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False
     HOST: str = "127.0.0.1"
     PORT: int = 8000
 
     # Security
-    SECRET_KEY: str = "dev-knowurstars-secret-key-override-in-production-env"
-    JWT_ALGORITHM: str = "HS256"
+    SECRET_KEY: str = ""
+    # This app only uses HMAC-SHA256. Keep asymmetric algorithms out of JWT
+    # verification to prevent algorithm-confusion configurations.
+    JWT_ALGORITHM: Literal["HS256"] = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    PIPELINE_ADMIN_USERNAMES: str = ""
 
     # Databases (logical separation between operational app DB and analytical warehouse DB)
     DATABASE_URL: str = f"sqlite:///{PROJECT_ROOT / 'storage' / 'knowurstars.db'}"
@@ -41,11 +45,12 @@ class Settings(BaseSettings):
     STORAGE_ROOT: Path = PROJECT_ROOT / "storage"
     UPLOADS_DIR: Path = PROJECT_ROOT / "uploads"
     MAX_UPLOAD_MB: int = 20
+    MAX_IMAGE_PIXELS: int = 40_000_000
 
     # External TAP endpoints
     GAIA_TAP_URL: str = "https://gea.esac.esa.int/tap-server/tap/sync"
     VIZIER_TAP_URL: str = "https://gea.esac.esa.int/tap-server/tap/sync"
-    SIMBAD_TAP_URL: str = "https://simbad.cfa.harvard.edu/simbad/sim-tap/sync"
+    SIMBAD_TAP_URL: str = "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
 
     # CORS
     ALLOWED_ORIGINS: str = "http://127.0.0.1:8000,http://localhost:8000"
@@ -101,7 +106,30 @@ class Settings(BaseSettings):
             path.mkdir(parents=True, exist_ok=True)
 
 
+_SECRET_KEY_PLACEHOLDERS = {
+    "change-this-to-a-secure-random-64-char-secret-in-production",
+    "dev-knowurstars-secret-key-override-in-production-env",
+}
+
+
+def resolve_secret_key(app_env: str, configured_key: str) -> str:
+    """Return a configured strong key, or an ephemeral key for local development only."""
+    key = configured_key.strip()
+    is_development = app_env.lower() == "development"
+    normalized_key = key.casefold()
+    is_placeholder = normalized_key in _SECRET_KEY_PLACEHOLDERS or normalized_key.startswith("dev-")
+
+    if is_development and (not key or len(key) < 32 or is_placeholder):
+        return secrets.token_urlsafe(48)
+
+    if not key or len(key) < 32 or is_placeholder:
+        raise RuntimeError(
+            "Set SECRET_KEY to a unique random value of at least 32 characters "
+            "outside development."
+        )
+    return key
+
+
 settings = Settings()
-if settings.APP_ENV.lower() == "production" and settings.SECRET_KEY.startswith("dev-"):
-    raise RuntimeError("SECRET_KEY must be explicitly overridden via environment variables in production.")
+settings.SECRET_KEY = resolve_secret_key(settings.APP_ENV, settings.SECRET_KEY)
 settings.ensure_directories()

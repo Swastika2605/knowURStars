@@ -1,0 +1,20 @@
+.provenance-page { padding-bottom: 3rem; }
+.provenance-kpis { margin-bottom: 1rem; }
+.provenance-kpis .glass-card { min-width: 0; }
+.provenance-status { font-size: 1.25rem; text-transform: capitalize; }
+.provenance-muted, .provenance-updated { color: var(--text-muted); font-size: 0.82rem; }
+.provenance-section { margin-top: 1rem; padding: 1.2rem; }
+.provenance-section h2 { margin: 0 0 0.5rem; }
+.source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+.source-card { min-width: 0; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: rgba(6, 12, 27, 0.58); }
+.source-card h3 { margin: 0; font-size: 1.05rem; }
+.source-release { margin: 0.25rem 0 0.65rem; color: var(--accent-cyan); font-family: var(--font-mono); font-size: 0.74rem; }
+.source-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin: 0.65rem 0; }
+.source-stat strong, .source-stat span { display: block; }
+.source-stat strong { font-size: 1rem; }
+.source-stat span, .source-detail { color: var(--text-muted); font-size: 0.74rem; }
+.source-detail { margin: 0.5rem 0 0; overflow-wrap: anywhere; }
+.lineage-list { display: grid; gap: 0.65rem; padding-left: 1.35rem; color: var(--text-secondary); }
+.quality-summary { margin-top: 1rem; padding: 0.85rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.84rem; }
+.provenance-updated { text-align: right; }
+@media (max-width: 760px) { .source-grid { grid-template-columns: 1fr; } }

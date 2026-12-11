@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Plan a night-sky observation using your location and local observing time." />
+  <title>Tonight Planner — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css?v=9" />
+  <link rel="stylesheet" href="/css/responsive.css?v=9" />
+  <link rel="stylesheet" href="/css/planner.css?v=1" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <div id="site-nav-mount"></div>
+    <main class="container planner-page">
+      <header class="page-header">
+        <div class="eyebrow">Observation planning</div>
+        <h1 class="page-title">What can I see tonight?</h1>
+        <p class="page-subtitle">Choose an observing time and location to see which indexed constellations are above the geometric horizon.</p>
+      </header>
+
+      <section class="glass-card planner-form-card" aria-labelledby="planner-form-title">
+        <h2 id="planner-form-title" class="planner-form-title">Set your observing conditions</h2>
+        <p class="planner-privacy">Location is used only in this browser for the calculation. It is not sent to the server or saved.</p>
+        <p class="planner-hint">Example coordinates: latitude 37.7749, longitude −122.4194. Altitude is degrees above the horizon; azimuth is compass direction (0° north, 90° east).</p>
+        <form id="planner-form">
+          <div class="planner-fields">
+            <div class="planner-field planner-time-field">
+              <label class="field-label" for="planner-time">Date and local time</label>
+              <input id="planner-time" class="input" type="datetime-local" required />
+            </div>
+            <div class="planner-field">
+              <label class="field-label" for="planner-latitude">Latitude (°)</label>
+              <input id="planner-latitude" class="input" type="number" min="-90" max="90" step="any" inputmode="decimal" placeholder="e.g. 37.7749" required />
+            </div>
+            <div class="planner-field">
+              <label class="field-label" for="planner-longitude">Longitude (°)</label>
+              <input id="planner-longitude" class="input" type="number" min="-180" max="180" step="any" inputmode="decimal" placeholder="e.g. -122.4194" required />
+            </div>
+          </div>
+          <div class="planner-actions">
+            <button id="planner-location-btn" class="btn btn-secondary btn-sm" type="button">Use my location</button>
+            <button id="planner-calculate-btn" class="btn btn-primary btn-sm" type="submit">Show visible constellations</button>
+          </div>
+          <p id="planner-status" class="planner-status" role="status" aria-live="polite">Enter a location or choose “Use my location.”</p>
+        </form>
+      </section>
+
+      <section class="planner-results-section" aria-labelledby="planner-results-title">
+        <div class="planner-results-head">
+          <div>
+            <div class="eyebrow">Sky position estimate</div>
+            <h2 id="planner-results-title" class="planner-results-title">Indexed constellations</h2>
+          </div>
+          <span id="planner-time-summary" class="badge badge-gold">Waiting for location</span>
+        </div>
+        <div id="planner-results" class="planner-results" aria-live="polite">
+          <div class="glass-card planner-empty">Add a location to calculate which reference constellations are above the horizon.</div>
+        </div>
+      </section>
+
+      <p class="planner-caveat">Estimates use the site’s J2000 constellation-center coordinates and sidereal-time geometry. They do not account for mountains, buildings, atmospheric refraction, weather, or light pollution. A constellation being above the horizon does not guarantee that it is easy to see.</p>
+    </main>
+    <div id="site-footer-mount"></div>
+  </div>
+  <script type="module" src="/js/main.js?v=9"></script>
+  <script type="module" src="/js/tonight.js?v=1"></script>
+</body>
+</html>

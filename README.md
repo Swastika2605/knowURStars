@@ -13,7 +13,7 @@ Conventional stargazing apps treat celestial identification as an opaque lookup 
 1. **System A — Astronomical Discovery Platform**:
    - Upload night-sky photographs (`JPG`, `JPEG`, `PNG`, `WebP`) with drag-and-drop and progress tracking.
    - Assess 7 objective image quality metrics (resolution, sharpness, MAD noise, background brightness, contrast, star visibility, motion-blur anisotropy) prior to identification.
-   - Apply astronomy-safe image enhancement (sky-gradient flattening, bilateral denoising, CLAHE, unsharp masking, optional PyTorch residual restoration) while preserving original files, measuring centroid drift, and flagging artefact risks.
+   - Apply astronomy-safe image enhancement (sky-gradient flattening, bilateral denoising, CLAHE, unsharp masking, optional deterministic PyTorch Richardson–Lucy deconvolution) while preserving original files, measuring centroid drift, and flagging artefact risks.
    - Detect point sources with OpenCV sub-pixel centroiding and PSF roundness/SNR filtering.
    - Solve star patterns via scale- and rotation-invariant triangle invariants + gnomonic (`TAN`) plate solving against J2000 reference constellations.
    - Explore the sky live via browser camera + WebSockets with smart camera-quality monitoring and adaptive frame sampling (live footage is processed in volatile memory only).
@@ -76,11 +76,11 @@ flowchart LR
 |---|---|---|
 | **Frontend** | HTML5, CSS3, Vanilla JS, Canvas API, SVG, Fetch, WebSockets | Zero-framework architecture per project specification; full low-level control over star overlays, zoom/pan, and live camera canvas rendering. |
 | **Backend** | Python 3.14, FastAPI, Pydantic v2, Uvicorn, WebSockets | High-performance async REST + WebSocket APIs with strict schema validation and automatic OpenAPI docs. |
-| **CV & AI** | OpenCV, Pillow, SciPy (`cKDTree`), NumPy, PyTorch | Deterministic classical astronomical CV first (background flattening, MAD noise, sub-pixel centroiding, triangle matching) with bounded PyTorch residual restoration. |
+| **CV & Image Processing** | OpenCV, Pillow, SciPy (`cKDTree`), NumPy, PyTorch | Classical astronomical CV (background flattening, MAD noise, sub-pixel centroiding, triangle matching) with optional deterministic PyTorch deconvolution. Star detection does not currently use a trained neural network. |
 | **Data Engineering** | Pandas, PyArrow (Parquet), SQLAlchemy, PySpark, Apache Airflow | Columnar Snappy Parquet for analytical storage; cKDTree proper-motion-aware cross-matching; Airflow DAGs & PySpark jobs ready for cluster/Docker scale-out. |
 | **Databases** | SQLite (local zero-config dev) / PostgreSQL + PostGIS (Docker/prod) | Logically separated operational (`users`, `user_observations`) and warehouse (`dim_*`, `fact_*`) databases; PostGIS GIST spatial indexing DDL included in `data_engineering/warehouse/`. |
 
-> **Runtime Honesty Note**: In local development without Docker/PostgreSQL/Java/Airflow daemons installed, the application executes using SQLite operational/warehouse databases and Pandas/PyArrow in-process ETL while keeping PostgreSQL+PostGIS schemas, Airflow DAG definitions, and PySpark modules ready for containerized deployment (`docker-compose.yml`).
+> **Runtime Honesty Note**: Image detection and constellation identification use deterministic computer-vision and geometric matching methods; there is no trained neural network in the inference path. Optional image enhancement uses deterministic Richardson–Lucy deconvolution. In local development without Docker/PostgreSQL/Java/Airflow daemons installed, the application uses SQLite and Pandas/PyArrow in-process ETL.
 
 ---
 
@@ -96,7 +96,7 @@ flowchart LR
 ## 5. Computer Vision & Plate-Solving Workflow
 
 1. **Image Quality Assessment** (`backend/services/quality_assessment.py`): Evaluates resolution, Laplacian sharpness, MAD noise $\sigma$, sky background median, P99.5–P10 contrast, preliminary star peaks, and PSF anisotropy.
-2. **Optional Image Enhancement** (`backend/services/image_enhancement.py`): Applies bilateral denoising, morphological sky-background flattening, L-channel CLAHE, mild unsharp sharpening, and optional PyTorch residual restoration (`backend/models/image_restoration.py`). Measures centroid drift and flags new unverified peaks.
+2. **Optional Image Enhancement** (`backend/services/image_enhancement.py`): Applies bilateral denoising, morphological sky-background flattening, L-channel CLAHE, mild unsharp sharpening, and optional deterministic PyTorch Richardson–Lucy deconvolution (`backend/models/image_restoration.py`). Measures centroid drift and flags new unverified peaks.
 3. **Star Detection & Filtering** (`backend/services/star_detection.py`, `star_filtering.py`): Extracts sub-pixel intensity-weighted centroids, FWHM, SNR, and PSF radial symmetry (`evaluate_psf_symmetry`), rejecting hot pixels and low-SNR noise.
 4. **Constellation Identification & Plate Solving** (`backend/services/pattern_matching.py`, `plate_solver.py`): Projects reference constellation stars onto a gnomonic tangent plane, matches scale- and rotation-invariant triangle side ratios $(s_1/s_3, s_2/s_3)$ via `cKDTree`, fits a 2D similarity transform, converts pixel coordinates back to J2000 $(\alpha, \delta)$, and links stars to `dim_star`.
 5. **Separated Confidences** (`backend/services/confidence_calculation.py`): Reports **Image Quality Score** (0–100), **Star Detection Confidence** (0–1), and **Constellation Match Confidence** (0–1) independently.
@@ -126,9 +126,30 @@ uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 Open `http://127.0.0.1:8000` in your browser. Interactive API docs are available at `http://127.0.0.1:8000/docs`.
 
 ### Docker Compose (PostgreSQL + PostGIS + Airflow)
+
+Before starting Compose, set `POSTGRES_PASSWORD` and `SECRET_KEY` in `.env` to unique generated values (for example, `openssl rand -hex 32`). For production, also set `APP_ENV=production`, `DEBUG=false`, and `ALLOWED_ORIGINS` to your HTTPS site origin. The application rejects weak production signing keys and uses secure cookies outside development. Set `PIPELINE_ADMIN_USERNAMES` to the comma-separated usernames allowed to trigger ETL runs through the API. The database, API, and Airflow ports bind to localhost.
+
 ```bash
 docker compose up -d
 ```
+
+To populate the catalogue warehouse after services are healthy, run the bright-star Medallion pipeline:
+
+```bash
+docker compose exec backend python scripts/run_etl.py --mode full
+```
+
+The current connectors fetch bounded bright-star samples from public TAP services (no API key required), then build Bronze, Silver, and Gold data. The run needs outbound access to the configured services. Avoid `--force` unless you intend to download and rebuild the snapshots again.
+
+The Compose API is available at `http://127.0.0.1:8001` and Airflow at `http://127.0.0.1:8080`. Set `BACKEND_HOST_PORT` in `.env` to change the API's host port.
+
+### Render demo deployment
+
+This repository includes a Render Blueprint at `render.yaml`. Push the project to GitHub, then in Render choose **New → Blueprint** and select the repository. The Blueprint creates one Docker web service and a private managed PostgreSQL database; the operational and warehouse tables share that database while remaining separate SQLAlchemy metadata sets. Set `PIPELINE_ADMIN_USERNAMES` to the username you will register with, then apply the Blueprint. Render generates `SECRET_KEY` and provides HTTPS and the `/api/health` check.
+
+After the first deploy, register the matching admin username and trigger one full ETL run from **Data Insights → Run Pipeline** (or the authenticated `POST /api/pipeline/run?mode=full` endpoint). This loads the catalogue into the persistent database. Do not set `force_download=true` unless you intend to re-fetch source data.
+
+The included Blueprint uses Render's free plans for a portfolio preview. Free web services sleep after 15 minutes without traffic and lose uploaded files on restart; free PostgreSQL is limited to 1 GB and expires after 30 days. Treat it as a temporary demo, not persistent hosting. Review current [Render free service limits](https://render.com/docs/free) and [pricing](https://render.com/pricing) before applying. For a lasting public demo, switch to paid compute and database plans and attach persistent storage for user uploads.
 
 ---
 

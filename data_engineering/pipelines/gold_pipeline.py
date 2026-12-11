@@ -140,6 +140,13 @@ def run_gold_pipeline() -> Dict[str, Any]:
             if df is not None and not df.empty:
                 silver_frames[cat] = df
 
+        missing_catalogues = sorted(set(CATALOGUE_CONFIGS) - set(silver_frames))
+        if missing_catalogues:
+            raise ValueError(
+                "Gold rebuild stopped; required Silver snapshots are missing or empty for: "
+                + ", ".join(missing_catalogues)
+            )
+
         gold_df, cross_df, summary = integrate_silver_catalogues(silver_frames)
         gold_path = write_gold_parquet(gold_df, "stars_integrated", "gold_integrated_v1")
         cross_path = (
@@ -156,6 +163,7 @@ def run_gold_pipeline() -> Dict[str, Any]:
             }
 
             star_key_to_id: Dict[tuple, int] = {}
+            source_key_to_id: Dict[tuple, int] = {}
             for row in gold_df.to_dict(orient="records"):
                 key = (str(row["primary_catalogue"]), str(row["primary_source_id"]))
                 obj = existing_stars.get(key)
@@ -195,17 +203,57 @@ def run_gold_pipeline() -> Dict[str, Any]:
                     db.flush()
                     existing_stars[key] = obj
                 else:
-                    # Update enriched fields idempotently
-                    obj.canonical_name = _clean_val(row.get("canonical_name")) or obj.canonical_name
-                    obj.gaia_source_id = _clean_val(row.get("gaia_source_id")) or obj.gaia_source_id
-                    obj.simbad_main_id = _clean_val(row.get("simbad_main_id")) or obj.simbad_main_id
-                    obj.spectral_type = _clean_val(row.get("spectral_type")) or obj.spectral_type
-                    obj.spectral_class = _clean_val(row.get("spectral_class")) or obj.spectral_class
-                    obj.teff_k = _clean_val(row.get("teff_k")) or obj.teff_k
-                    obj.constellation_iau = _clean_val(row.get("constellation_iau")) or obj.constellation_iau
-                    obj.is_bright_reference = bool(row.get("is_bright_reference", False)) or obj.is_bright_reference
+                    # Treat the current complete Gold snapshot as authoritative.
+                    obj.canonical_name = _clean_val(row.get("canonical_name"))
+                    obj.gaia_source_id = _clean_val(row.get("gaia_source_id"))
+                    obj.hip_id = int(row["hip_id"]) if _clean_val(row.get("hip_id")) is not None else None
+                    obj.simbad_main_id = _clean_val(row.get("simbad_main_id"))
+                    obj.ra_deg = float(row["ra_deg"])
+                    obj.dec_deg = float(row["dec_deg"])
+                    obj.coord_epoch = float(row.get("coord_epoch", 2000.0))
+                    obj.parallax_mas = _clean_val(row.get("parallax_mas"))
+                    obj.parallax_error_mas = _clean_val(row.get("parallax_error_mas"))
+                    obj.distance_pc = _clean_val(row.get("distance_pc"))
+                    obj.distance_ly = _clean_val(row.get("distance_ly"))
+                    obj.pmra_mas_yr = _clean_val(row.get("pmra_mas_yr"))
+                    obj.pmdec_mas_yr = _clean_val(row.get("pmdec_mas_yr"))
+                    obj.apparent_mag = _clean_val(row.get("apparent_mag"))
+                    obj.mag_band = _clean_val(row.get("mag_band"))
+                    obj.absolute_mag = _clean_val(row.get("absolute_mag"))
+                    obj.color_index = _clean_val(row.get("color_index"))
+                    obj.spectral_type = _clean_val(row.get("spectral_type"))
+                    obj.spectral_class = _clean_val(row.get("spectral_class"))
+                    obj.teff_k = _clean_val(row.get("teff_k"))
+                    obj.constellation_iau = _clean_val(row.get("constellation_iau"))
+                    obj.is_bright_reference = bool(row.get("is_bright_reference", False))
+                    obj.dataset_version = str(row.get("dataset_version", "gold_integrated_v1"))
                     obj.updated_at = datetime.now(timezone.utc)
                 star_key_to_id[key] = obj.star_id
+                source_key_to_id[key] = obj.star_id
+                # A Gold row can represent several upstream identifiers. Keep each
+                # original source key mapped to the canonical star so every source
+                # measurement is retained in the warehouse fact table.
+                for source_catalogue, source_identifier in (
+                    ("gaia_dr3", row.get("gaia_source_id")),
+                    ("hipparcos", row.get("hip_id")),
+                    ("simbad", row.get("simbad_main_id")),
+                ):
+                    if _clean_val(source_identifier) is not None:
+                        source_key_to_id[(source_catalogue, str(source_identifier))] = obj.star_id
+
+            # Cross-match rows are the authoritative bridge for secondary
+            # catalogue IDs; include them even if a nullable Gold dimension field
+            # was absent from a particular integrated row.
+            for match in cross_df.to_dict(orient="records"):
+                primary_key = (
+                    str(match["target_primary_catalogue"]),
+                    str(match["target_primary_source_id"]),
+                )
+                star_id = star_key_to_id.get(primary_key)
+                if star_id is None:
+                    continue
+                source_key_to_id[(str(match["catalogue_a"]), str(match["identifier_a"]))] = star_id
+                source_key_to_id[(str(match["catalogue_b"]), str(match["identifier_b"]))] = star_id
 
             # Rebuild cross-matches & fact measurements idempotently for current snapshot
             db.query(StarCrossMatch).delete()
@@ -241,7 +289,7 @@ def run_gold_pipeline() -> Dict[str, Any]:
                     continue
                 for row in sdf.to_dict(orient="records"):
                     key = (cat_code, str(row["primary_source_id"]))
-                    sid = star_key_to_id.get(key)
+                    sid = source_key_to_id.get(key)
                     if sid is None:
                         continue
                     db.add(

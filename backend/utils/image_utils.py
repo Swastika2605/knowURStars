@@ -2,12 +2,39 @@
 
 from pathlib import Path
 from typing import Tuple
+from io import BytesIO
 import cv2
 import numpy as np
+from PIL import Image, UnidentifiedImageError
+
+from backend.config import settings
+
+
+def get_encoded_image_dimensions(source: bytes | str | Path) -> Tuple[int, int]:
+    """Read image dimensions from headers before allocating the decoded pixel buffer."""
+    try:
+        image_source = BytesIO(source) if isinstance(source, bytes) else source
+        with Image.open(image_source) as image:
+            width, height = image.size
+    except Image.DecompressionBombError as exc:
+        raise ValueError(
+            f"Image exceeds the maximum decoded pixel count of {settings.MAX_IMAGE_PIXELS:,}."
+        ) from exc
+    except (OSError, UnidentifiedImageError) as exc:
+        raise ValueError("Image is corrupted or has an unsupported format") from exc
+
+    if width <= 0 or height <= 0:
+        raise ValueError("Image dimensions must be positive")
+    if width * height > settings.MAX_IMAGE_PIXELS:
+        raise ValueError(
+            f"Image exceeds the maximum decoded pixel count of {settings.MAX_IMAGE_PIXELS:,}."
+        )
+    return width, height
 
 
 def load_image_bgr(path: str | Path) -> np.ndarray:
     """Load an image file in BGR uint8 format using OpenCV."""
+    get_encoded_image_dimensions(path)
     img = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if img is None:
         raise ValueError(f"Unable to decode image at {path}")
@@ -16,6 +43,7 @@ def load_image_bgr(path: str | Path) -> np.ndarray:
 
 def decode_image_bytes_bgr(raw_bytes: bytes) -> np.ndarray:
     """Decode raw image bytes (JPEG/PNG/WebP) into a BGR numpy array."""
+    get_encoded_image_dimensions(raw_bytes)
     arr = np.frombuffer(raw_bytes, dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None:

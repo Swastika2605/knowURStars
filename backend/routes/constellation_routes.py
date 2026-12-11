@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from backend.config import settings
@@ -15,7 +15,12 @@ from backend.database_models.pipeline_model import FactIdentificationResult
 from backend.database_models.user_model import User
 from backend.schemas.constellation_schema import ConstellationDetail, IdentificationResponse
 from backend.services.astronomical_data import get_reference_catalogue_cache
-from backend.services.authentication import assert_observation_access, get_current_user_optional
+from backend.services.authentication import (
+    assert_observation_access,
+    get_current_user_optional,
+    get_guest_session_token,
+    hash_guest_session_token,
+)
 from backend.services.constellation_identification import (
     identify_constellation,
     load_constellations_reference,
@@ -44,6 +49,7 @@ def get_constellation_detail(iau_code: str):
 @router.post("/identify/{observation_id}", response_model=IdentificationResponse)
 def identify_observation_constellation(
     observation_id: int,
+    request: Request,
     use_enhanced: bool = Query(default=False),
     current_user: Optional[User] = Depends(get_current_user_optional),
     db: Session = Depends(get_app_db),
@@ -51,7 +57,11 @@ def identify_observation_constellation(
     obs = db.get(UserObservation, observation_id)
     if obs is None:
         raise HTTPException(status_code=404, detail="Observation not found.")
-    assert_observation_access(obs, current_user)
+    assert_observation_access(
+        obs,
+        current_user,
+        hash_guest_session_token(get_guest_session_token(request)),
+    )
 
     t0 = time.perf_counter()
     orig_path = settings.UPLOADS_DIR / Path(obs.image_path).name
@@ -87,6 +97,7 @@ def identify_observation_constellation(
         obs.star_detection_confidence = 0.0
         obs.constellation_match_confidence = 0.0
         obs.plate_solution_json = None
+        obs.match_summary_json = None
         obs.identified_constellation_iau = None
         obs.identified_constellation_name = None
         obs.processing_status = "rejected_non_sky"
@@ -113,6 +124,30 @@ def identify_observation_constellation(
     obs.star_detection_confidence = result.star_detection_confidence
     obs.constellation_match_confidence = result.constellation_match_confidence
     obs.plate_solution_json = json.dumps(result.plate_solution) if result.plate_solution else None
+    primary_match = result.primary_match
+    obs.match_summary_json = json.dumps({
+        "identified": result.identified,
+        "uncertainty_note": result.uncertainty_note,
+        "primary_match": ({
+            "name": primary_match.name,
+            "iau_code": primary_match.iau_code,
+            "matched_star_count": primary_match.matched_star_count,
+            "total_pattern_stars": primary_match.total_pattern_stars,
+            "mean_residual_px": primary_match.mean_residual_px,
+            "estimated_fov_deg": primary_match.estimated_fov_deg,
+            "rotation_deg": primary_match.rotation_deg,
+            "matched_stars": [
+                {
+                    "name": star.star_name,
+                    "ra_deg": star.ra_deg,
+                    "dec_deg": star.dec_deg,
+                    "apparent_mag": star.apparent_mag,
+                    "residual_px": star.residual_px,
+                }
+                for star in primary_match.matched_stars
+            ],
+        } if primary_match else None),
+    })
     if result.identified and result.primary_match:
         obs.identified_constellation_iau = result.primary_match.iau_code
         obs.identified_constellation_name = result.primary_match.name

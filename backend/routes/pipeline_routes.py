@@ -1,10 +1,14 @@
 """Data engineering pipeline monitoring, execution, and Spark benchmark APIs."""
 
+import logging
+import threading
 from typing import Optional
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from backend.database import get_warehouse_db
+from backend.config import settings
+from backend.database import get_warehouse_db, warehouse_engine
 from backend.database_models.user_model import User
 from backend.services.analytics_service import get_pipeline_monitoring_status
 from backend.services.astronomical_data import invalidate_catalogue_cache
@@ -13,22 +17,88 @@ from data_engineering.pipelines.full_etl import run_full_etl
 from data_engineering.pipelines.incremental_etl import run_incremental_etl
 
 router = APIRouter(prefix="/api/pipeline", tags=["Data Pipeline"])
+_PIPELINE_RUN_LOCK = threading.Lock()
+_POSTGRES_ADVISORY_LOCK_KEY = 5428338549932853843
+_POSTGRES_LOCK_CONNECTION = None
+logger = logging.getLogger(__name__)
+
+
+def _acquire_pipeline_run_lock() -> bool:
+    """Serialize API-triggered runs in-process and across PostgreSQL workers."""
+    global _POSTGRES_LOCK_CONNECTION
+    if not _PIPELINE_RUN_LOCK.acquire(blocking=False):
+        return False
+
+    if not settings.is_postgres_warehouse:
+        return True
+
+    connection = None
+    try:
+        connection = warehouse_engine.connect()
+        acquired = connection.execute(
+            text("SELECT pg_try_advisory_lock(:lock_key)"),
+            {"lock_key": _POSTGRES_ADVISORY_LOCK_KEY},
+        ).scalar()
+        if not acquired:
+            try:
+                connection.close()
+            finally:
+                _PIPELINE_RUN_LOCK.release()
+            return False
+        connection.commit()
+        _POSTGRES_LOCK_CONNECTION = connection
+        return True
+    except Exception:
+        if connection is not None:
+            connection.close()
+        _PIPELINE_RUN_LOCK.release()
+        raise
+
+
+def _release_pipeline_run_lock() -> None:
+    global _POSTGRES_LOCK_CONNECTION
+    connection = _POSTGRES_LOCK_CONNECTION
+    _POSTGRES_LOCK_CONNECTION = None
+    try:
+        if connection is not None:
+            try:
+                connection.execute(
+                    text("SELECT pg_advisory_unlock(:lock_key)"),
+                    {"lock_key": _POSTGRES_ADVISORY_LOCK_KEY},
+                )
+            finally:
+                connection.close()
+    finally:
+        _PIPELINE_RUN_LOCK.release()
 
 
 def _execute_etl_task(mode: str, force: bool) -> None:
-    if mode == "full":
-        run_full_etl(force_download=force)
-    else:
-        run_incremental_etl(force_download=force)
-    invalidate_catalogue_cache()
+    try:
+        if mode == "full":
+            run_full_etl(force_download=force)
+        else:
+            run_incremental_etl(force_download=force)
+        invalidate_catalogue_cache()
+    except Exception:
+        logger.exception("Background ETL run failed")
+    finally:
+        _release_pipeline_run_lock()
 
 
 @router.get("/status")
 def pipeline_status(
+    user: User = Depends(require_current_user),
     catalogue: Optional[str] = Query(default=None),
     status: Optional[str] = Query(default=None),
     db: Session = Depends(get_warehouse_db),
 ):
+    allowed_usernames = {
+        username.strip().casefold()
+        for username in settings.PIPELINE_ADMIN_USERNAMES.split(",")
+        if username.strip()
+    }
+    if not allowed_usernames or user.username.casefold() not in allowed_usernames:
+        raise HTTPException(status_code=403, detail="Pipeline operator access is required.")
     return get_pipeline_monitoring_status(
         db=db,
         catalogue_filter=catalogue,
@@ -41,9 +111,23 @@ def trigger_pipeline_run(
     background_tasks: BackgroundTasks,
     mode: str = Query(default="incremental", pattern="^(incremental|full)$"),
     force_download: bool = Query(default=False),
-    _user: User = Depends(require_current_user),
+    user: User = Depends(require_current_user),
 ):
-    background_tasks.add_task(_execute_etl_task, mode, force_download)
+    allowed_usernames = {
+        username.strip().casefold()
+        for username in settings.PIPELINE_ADMIN_USERNAMES.split(",")
+        if username.strip()
+    }
+    if not allowed_usernames or user.username.casefold() not in allowed_usernames:
+        raise HTTPException(status_code=403, detail="Pipeline operator access is required.")
+    if not _acquire_pipeline_run_lock():
+        raise HTTPException(status_code=409, detail="An ETL run is already in progress.")
+
+    try:
+        background_tasks.add_task(_execute_etl_task, mode, force_download)
+    except Exception:
+        _release_pipeline_run_lock()
+        raise
     return {
         "accepted": True,
         "mode": mode,

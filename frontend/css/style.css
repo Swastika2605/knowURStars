@@ -155,51 +155,163 @@ h3, h4 {
 }
 
 .brand-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.78rem;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
+  position: relative;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(232, 196, 118, 0.18), rgba(7, 11, 24, 0.9));
-  border: 1px solid var(--border-gold);
   display: grid;
   place-items: center;
-  box-shadow: 0 0 22px rgba(232, 196, 118, 0.14);
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+  filter: drop-shadow(0 0 12px rgba(232, 196, 118, 0.16));
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.brand-astrolabe-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.brand-dial-ring {
+  transform-origin: 24px 24px;
+  animation: brandDialOrbit 42s linear infinite;
+  transition: opacity 0.3s ease;
+}
+
+.brand-polaris-star {
+  transform-origin: 28.5px 16.5px;
+  animation: brandPolarisPulse 3.8s ease-in-out infinite;
 }
 
 .brand-link:hover .brand-mark {
-  transform: rotate(45deg) scale(1.06);
-  box-shadow: 0 0 28px rgba(232, 196, 118, 0.28);
+  transform: scale(1.07);
+  filter: drop-shadow(0 0 18px rgba(125, 211, 252, 0.34)) drop-shadow(0 0 10px rgba(232, 196, 118, 0.32));
+}
+
+.brand-link:hover .brand-dial-ring {
+  animation-duration: 9s;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
 }
 
 .brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.38rem;
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  font-size: 1.46rem;
+  letter-spacing: 0.005em;
   line-height: 1;
+  color: #f8fafc;
 }
 
-.brand-dot {
-  color: var(--accent-starlight);
+.brand-ur {
   font-style: italic;
+  font-weight: 600;
+  background: linear-gradient(125deg, #bae6fd 0%, #7dd3fc 52%, #e8c476 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.04em;
+}
+
+.brand-star-dot {
+  display: inline-block;
+  font-size: 0.68rem;
+  line-height: 1;
+  margin: 0 0.22rem;
+  color: var(--accent-starlight);
+  text-shadow: 0 0 10px rgba(232, 196, 118, 0.85);
+  transform: translateY(-0.14em);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+.brand-link:hover .brand-star-dot {
+  transform: translateY(-0.14em) rotate(90deg) scale(1.24);
+  color: #fff7db;
+}
+
+.brand-stars {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.94rem;
+  letter-spacing: 0.16em;
+  background: linear-gradient(115deg, #fff7db 0%, #e8c476 48%, #f3d796 100%);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: background-position 0.6s ease;
+}
+
+.brand-link:hover .brand-stars {
+  background-position: 100% 50%;
 }
 
 .brand-sub {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 3px;
+}
+
+.brand-sub-rule {
+  display: inline-block;
+  width: 14px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent-starlight), var(--accent-cyan));
+  opacity: 0.85;
+  transition: width 0.35s ease;
+}
+
+.brand-link:hover .brand-sub-rule {
+  width: 22px;
+}
+
+.footer-brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.footer-wordmark {
+  font-size: 1.16rem;
+}
+
+.footer-wordmark .brand-stars {
+  font-size: 0.78rem;
+}
+
+.footer-tagline {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+@keyframes brandDialOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes brandPolarisPulse {
+  0%, 100% { transform: scale(1); opacity: 0.94; }
+  50% { transform: scale(1.13); opacity: 1; }
 }
 
 /* Clean editorial nav bar without boxed pill wrapper */

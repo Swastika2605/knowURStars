@@ -1,9 +1,15 @@
 """Tests for ETL cleaning, standardization, epoch propagation, deduplication, and incremental skips."""
 
 import math
+from pathlib import Path
 import pandas as pd
 
-from data_engineering.pipelines.incremental_etl import run_incremental_etl
+from backend.database import init_databases, warehouse_session
+from backend.database_models.pipeline_model import IngestionCheckpoint
+from backend.utils.file_utils import sha256_file
+from data_engineering.ingestion.ingestion_config import CATALOGUE_CONFIGS
+from data_engineering.pipelines import incremental_etl
+from data_engineering.storage.raw_storage import save_bronze_dataset
 from data_engineering.transformations.clean_data import clean_catalogue_dataframe
 from data_engineering.transformations.coordinate_transform import propagate_dataframe_to_j2000
 from data_engineering.transformations.deduplicate_data import deduplicate_within_catalogue
@@ -88,8 +94,35 @@ def test_clean_standardize_and_preserve_missing_values():
     assert row_sirius["dec_deg"] > -16.716
 
 
-def test_incremental_etl_skips_unchanged_checkpoints():
-    res = run_incremental_etl(force_download=False)
+def test_incremental_etl_skips_unchanged_checkpoints(monkeypatch):
+    init_databases()
+    bronzes = {}
+    with warehouse_session() as db:
+        for catalogue, config in CATALOGUE_CONFIGS.items():
+            metadata = save_bronze_dataset(
+                pd.DataFrame({"source_id": [f"fixture-{catalogue}"]}),
+                catalogue_code=catalogue,
+                dataset_version=config.dataset_version,
+                source_url="https://example.invalid/fixture",
+                query_summary="offline unchanged-checkpoint fixture",
+            )
+            bronze_path = metadata["raw_file"]
+            bronzes[catalogue] = metadata
+            db.add(
+                IngestionCheckpoint(
+                    catalogue_code=catalogue,
+                    last_dataset_version=config.dataset_version,
+                    last_record_count=1,
+                    bronze_file_path=bronze_path,
+                    checksum_sha256=sha256_file(Path(bronze_path)),
+                )
+            )
+
+    monkeypatch.setattr(incremental_etl, "run_bronze_pipeline", lambda *args, **kwargs: bronzes)
+    monkeypatch.setattr(incremental_etl, "run_silver_pipeline", lambda *_: (_ for _ in ()).throw(AssertionError("unchanged data must be skipped")))
+    monkeypatch.setattr(incremental_etl, "run_gold_pipeline", lambda: (_ for _ in ()).throw(AssertionError("unchanged data must not rebuild Gold")))
+
+    res = incremental_etl.run_incremental_etl(force_download=False)
     assert res["mode"] == "incremental"
     assert res["changed_catalogues"] == []
     assert set(res["skipped_unchanged_catalogues"]) == {"hipparcos", "gaia_dr3", "simbad"}

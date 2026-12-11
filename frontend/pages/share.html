@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta name="description" content="A read-only astronomical observation report shared by its owner." />
+  <title>Shared Observation Report — knowUR.STARS</title>
+  <link rel="stylesheet" href="/css/style.css?v=9" />
+  <link rel="stylesheet" href="/css/responsive.css?v=9" />
+  <link rel="stylesheet" href="/css/share.css?v=1" />
+</head>
+<body>
+  <canvas id="ambient-starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <header class="share-page-header">
+      <a class="brand-link" href="/" aria-label="knowUR.STARS home">
+        <span class="brand-wordmark">know<span class="brand-ur">UR</span><span class="brand-star-dot" aria-hidden="true">✦</span><span class="brand-stars">STARS</span></span>
+        <span class="brand-sub">Celestial Observatory</span>
+      </a>
+      <span class="badge badge-gold">Read-only shared report</span>
+    </header>
+    <main class="container share-page">
+      <div id="share-error" class="glass-card share-error" role="alert" hidden></div>
+      <article id="shared-report" class="shared-report" hidden>
+        <header class="shared-report-heading">
+          <div>
+            <div class="eyebrow">Observation report · <span id="report-date"></span></div>
+            <h1 id="report-title" class="page-title">Sky observation</h1>
+            <p id="report-subtitle" class="page-subtitle"></p>
+          </div>
+          <button id="print-report-btn" class="btn btn-secondary btn-sm" type="button">Print / Save PDF</button>
+        </header>
+
+        <section class="glass-card shared-image-card" aria-labelledby="shared-image-title">
+          <h2 id="shared-image-title" class="share-section-title">Shared sky image</h2>
+          <img id="shared-image" class="shared-image" alt="Resized observation image included in this shared report" />
+          <p class="share-muted">This copy is resized and re-encoded for sharing. Embedded photo metadata is not included.</p>
+        </section>
+
+        <div class="share-summary-grid">
+          <section class="glass-card share-metric-card">
+            <div class="kpi-label">Image quality</div>
+            <div class="kpi-value" id="report-quality-score">—</div>
+            <p id="report-quality-verdict" class="share-muted"></p>
+          </section>
+          <section class="glass-card share-metric-card">
+            <div class="kpi-label">Detected stars</div>
+            <div class="kpi-value" id="report-star-count">—</div>
+            <p class="share-muted">Candidate stars in the analyzed frame</p>
+          </section>
+          <section class="glass-card share-metric-card">
+            <div class="kpi-label">Star detection score</div>
+            <div class="kpi-value" id="report-star-confidence">—</div>
+            <p class="share-muted">Consistency of detected candidates</p>
+          </section>
+          <section class="glass-card share-metric-card">
+            <div class="kpi-label">Pattern match score</div>
+            <div class="kpi-value" id="report-match-confidence">—</div>
+            <p class="share-muted">Fit of a reference constellation pattern</p>
+          </section>
+        </div>
+
+        <section class="glass-card" aria-labelledby="match-evidence-title">
+          <h2 id="match-evidence-title" class="share-section-title">Match evidence</h2>
+          <p id="report-uncertainty" class="share-report-note"></p>
+          <div id="report-match-details"></div>
+          <p class="share-explainer"><strong>Reading the scores:</strong> Quality evaluates the input frame; star detection evaluates candidate consistency; pattern confidence summarizes star coverage, geometric residual, and separation from other matches. Scores are evidence summaries, not certainty probabilities.</p>
+        </section>
+
+        <section class="glass-card" aria-labelledby="quality-details-title">
+          <h2 id="quality-details-title" class="share-section-title">Quality checks</h2>
+          <div id="report-quality-issues"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Check</th><th>Reading</th><th>Status</th><th>Recommendation</th></tr></thead>
+              <tbody id="report-quality-metrics"></tbody>
+            </table>
+          </div>
+        </section>
+        <p class="share-footer-note">This public link contains only the report and sanitized image. It does not expose the observer’s journal or location.</p>
+      </article>
+    </main>
+  </div>
+  <script type="module" src="/js/share-page.js?v=1"></script>
+</body>
+</html>

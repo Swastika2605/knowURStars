@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import secrets
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -10,7 +11,7 @@ from typing import Optional
 import bcrypt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+import jwt
 from sqlalchemy.orm import Session
 
 from backend.config import settings
@@ -19,21 +20,50 @@ from backend.database_models.user_model import RevokedToken, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 AUTH_COOKIE_NAME = "knowurstars_token"
+GUEST_COOKIE_NAME = "knowurstars_guest"
+_LONG_PASSWORD_PREFIX = "$bcrypt-sha256$"
 _DUMMY_BCRYPT_HASH = bcrypt.hashpw(b"dummy-constant-time-padding", bcrypt.gensalt()).decode("utf-8")
 
 
 def hash_password(plain_password: str) -> str:
     pw_bytes = plain_password.encode("utf-8")
+    if len(pw_bytes) > 72:
+        # Bcrypt accepts at most 72 bytes. A versioned SHA-256 prehash keeps
+        # long UTF-8 passwords distinct without relying on bcrypt truncation.
+        pw_bytes = hashlib.sha256(b"knowurstars:bcrypt-sha256:v1\0" + pw_bytes).digest()
+        return _LONG_PASSWORD_PREFIX + bcrypt.hashpw(pw_bytes, bcrypt.gensalt()).decode("utf-8")
     return bcrypt.hashpw(pw_bytes, bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        return bcrypt.checkpw(
-            plain_password.encode("utf-8"), hashed_password.encode("utf-8")
-        )
+        pw_bytes = plain_password.encode("utf-8")
+        if hashed_password.startswith(_LONG_PASSWORD_PREFIX):
+            pw_bytes = hashlib.sha256(b"knowurstars:bcrypt-sha256:v1\0" + pw_bytes).digest()
+            encoded_hash = hashed_password[len(_LONG_PASSWORD_PREFIX):]
+        else:
+            # Preserve legacy bcrypt hashes created by versions which silently
+            # truncated inputs beyond the 72-byte bcrypt limit.
+            pw_bytes = pw_bytes[:72]
+            encoded_hash = hashed_password
+        return bcrypt.checkpw(pw_bytes, encoded_hash.encode("utf-8"))
     except Exception:
         return False
+
+
+def new_guest_session_token() -> str:
+    """Generate an unguessable browser-scoped identifier for anonymous observations."""
+    return secrets.token_urlsafe(32)
+
+
+def get_guest_session_token(request: Request) -> Optional[str]:
+    return getattr(request.state, "guest_session_token", None) or request.cookies.get(GUEST_COOKIE_NAME)
+
+
+def hash_guest_session_token(token: Optional[str]) -> Optional[str]:
+    if not token:
+        return None
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def dummy_password_check(plain_password: str) -> None:
@@ -90,7 +120,10 @@ def get_current_user_optional(
             raw_token, settings.SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
         )
         user_id = int(payload.get("sub", 0))
-    except (JWTError, ValueError):
+        token_version = payload.get("tv")
+        if token_version is not None:
+            token_version = int(token_version)
+    except (jwt.InvalidTokenError, TypeError, ValueError):
         return None
     if user_id <= 0:
         return None
@@ -102,8 +135,7 @@ def get_current_user_optional(
     user = db.get(User, user_id)
     if user is None:
         return None
-    tok_tv = payload.get("tv")
-    if tok_tv is not None and int(tok_tv) != int(user.token_version or 1):
+    if token_version is not None and token_version != int(user.token_version or 1):
         return None
     return user
 
@@ -120,14 +152,25 @@ def require_current_user(
     return user
 
 
-def assert_observation_access(obs, current_user: Optional[User]) -> None:
-    """Enforce owner-only access for user-owned observations (prevent IDOR)."""
+def assert_observation_access(
+    obs, current_user: Optional[User], guest_session_hash: Optional[str] = None
+) -> None:
+    """Enforce user ownership or same-browser guest-session access."""
     if obs.user_id is not None:
         if current_user is None or obs.user_id != current_user.id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not authorized to access this observation.",
             )
+    elif (
+        not obs.guest_session_hash
+        or not guest_session_hash
+        or not hmac.compare_digest(obs.guest_session_hash, guest_session_hash)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to access this guest observation.",
+        )
 
 
 def sign_upload_url(path_str: Optional[str], user_id: Optional[int], ttl_sec: int = 3600) -> Optional[str]:

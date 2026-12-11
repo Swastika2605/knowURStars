@@ -1,10 +1,11 @@
 """Image upload, observation retrieval, and ownership-protected file delivery endpoints."""
 
+import hmac
 import json
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,8 @@ from backend.schemas.image_schema import ImageUploadResponse
 from backend.services.authentication import (
     assert_observation_access,
     get_current_user_optional,
+    get_guest_session_token,
+    hash_guest_session_token,
     sign_upload_url,
     verify_upload_signature,
 )
@@ -28,6 +31,7 @@ router = APIRouter(tags=["Images"])
 
 @router.post("/api/images/upload", response_model=ImageUploadResponse)
 async def upload_night_sky_image(
+    request: Request,
     file: UploadFile = File(...),
     current_user: Optional[User] = Depends(get_current_user_optional),
     db: Session = Depends(get_app_db),
@@ -45,6 +49,11 @@ async def upload_night_sky_image(
 
     obs = UserObservation(
         user_id=current_user.id if current_user else None,
+        guest_session_hash=(
+            hash_guest_session_token(get_guest_session_token(request))
+            if current_user is None
+            else None
+        ),
         image_filename=clean_client_name,
         image_path=f"/uploads/{safe_name}",
         quality_score=quality_report.quality_score,
@@ -70,13 +79,18 @@ async def upload_night_sky_image(
 @router.get("/api/images/{observation_id}")
 def get_observation_summary(
     observation_id: int,
+    request: Request,
     current_user: Optional[User] = Depends(get_current_user_optional),
     db: Session = Depends(get_app_db),
 ):
     obs = db.get(UserObservation, observation_id)
     if obs is None:
         raise HTTPException(status_code=404, detail="Observation not found.")
-    assert_observation_access(obs, current_user)
+    assert_observation_access(
+        obs,
+        current_user,
+        hash_guest_session_token(get_guest_session_token(request)),
+    )
 
     return {
         "observation_id": obs.id,
@@ -107,14 +121,19 @@ def _authorize_file_request(
     current_user: Optional[User],
     exp: Optional[int],
     sig: Optional[str],
+    guest_hash: Optional[str],
 ) -> None:
     if obs is None:
-        # Unlinked orphaned files without an observation record are never publicly served
-        if current_user is None:
-            raise HTTPException(status_code=404, detail="Image not found.")
-        return
+        # An orphan has no ownership record, so it cannot be authorized safely.
+        raise HTTPException(status_code=404, detail="Image not found.")
     if obs.user_id is None:
-        return
+        if (
+            obs.guest_session_hash
+            and guest_hash
+            and hmac.compare_digest(obs.guest_session_hash, guest_hash)
+        ):
+            return
+        raise HTTPException(status_code=403, detail="Not authorized to view this guest image.")
     if current_user is not None and current_user.id == obs.user_id:
         return
     if verify_upload_signature(stored_rel_path, obs.user_id, exp, sig):
@@ -125,6 +144,7 @@ def _authorize_file_request(
 @router.get("/uploads/{filename}")
 def serve_protected_upload(
     filename: str,
+    request: Request,
     exp: Optional[int] = Query(default=None),
     sig: Optional[str] = Query(default=None),
     current_user: Optional[User] = Depends(get_current_user_optional),
@@ -137,13 +157,21 @@ def serve_protected_upload(
         raise HTTPException(status_code=404, detail="Image not found.")
 
     obs = db.query(UserObservation).filter(UserObservation.image_path == rel_path).first()
-    _authorize_file_request(rel_path, obs, current_user, exp, sig)
+    _authorize_file_request(
+        rel_path,
+        obs,
+        current_user,
+        exp,
+        sig,
+        hash_guest_session_token(get_guest_session_token(request)),
+    )
     return FileResponse(str(file_path))
 
 
 @router.get("/uploads/enhanced/{filename}")
 def serve_protected_enhanced_upload(
     filename: str,
+    request: Request,
     exp: Optional[int] = Query(default=None),
     sig: Optional[str] = Query(default=None),
     current_user: Optional[User] = Depends(get_current_user_optional),
@@ -157,5 +185,12 @@ def serve_protected_enhanced_upload(
         raise HTTPException(status_code=404, detail="Enhanced image not found.")
 
     obs = db.query(UserObservation).filter(UserObservation.enhanced_image_path == rel_path).first()
-    _authorize_file_request(rel_path, obs, current_user, exp, sig)
+    _authorize_file_request(
+        rel_path,
+        obs,
+        current_user,
+        exp,
+        sig,
+        hash_guest_session_token(get_guest_session_token(request)),
+    )
     return FileResponse(str(file_path))
