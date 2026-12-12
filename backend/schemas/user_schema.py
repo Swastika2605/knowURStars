@@ -67,6 +67,23 @@ class UserLoginRequest(BaseModel):
     username_or_email: str = Field(..., min_length=3, max_length=255)
     password: str = Field(..., min_length=1, max_length=128)
 
+    @field_validator("username_or_email")
+    @classmethod
+    def check_login_ident(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Please enter your username or email address.")
+        if len(cleaned) < 3:
+            raise ValueError("Username or email must be at least 3 characters long.")
+        return cleaned
+
+    @field_validator("password")
+    @classmethod
+    def check_login_password(cls, v: str) -> str:
+        if not v:
+            raise ValueError("Please enter your password.")
+        return v
+
 
 class UserProfileUpdateRequest(BaseModel):
     full_name: Optional[str] = Field(default=None, max_length=128)

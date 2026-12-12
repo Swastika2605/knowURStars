@@ -1,6 +1,6 @@
 /* Login, Email-Verified Password Reset, and Registration interactions */
 
-import { apiFetch, setAuthSession } from './api.js?v=2';
+import { apiFetch, setAuthSession } from './api.js?v=3';
 
 function showAuthError(msg) {
   const errEl = document.getElementById('auth-error');
@@ -115,18 +115,50 @@ document.addEventListener('DOMContentLoaded', () => {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       showAuthError(null);
+      const identInput = document.getElementById('login-ident');
+      const pwInput = document.getElementById('login-password');
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      const ident = identInput?.value.trim() || '';
+      const password = pwInput?.value || '';
+
+      if (!ident) {
+        showAuthError('Please enter your username or email address.');
+        identInput?.focus();
+        return;
+      }
+      if (ident.length < 3) {
+        showAuthError('Your username or email needs to be at least 3 characters long.');
+        identInput?.focus();
+        return;
+      }
+      if (!password) {
+        showAuthError('Please enter your password.');
+        pwInput?.focus();
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing In...';
+      }
       try {
         const res = await apiFetch('/api/auth/login', {
           method: 'POST',
           body: JSON.stringify({
-            username_or_email: document.getElementById('login-ident').value.trim(),
-            password: document.getElementById('login-password').value,
+            username_or_email: ident,
+            password,
           }),
         });
         setAuthSession(res.access_token, res.user);
         window.location.href = '/pages/history.html';
       } catch (err) {
         showAuthError(err.message);
+        pwInput?.focus();
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign In';
+        }
       }
     });
   }
@@ -135,8 +167,18 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     showAuthError(null);
     const btn = document.getElementById('fp-send-btn');
-    const ident = document.getElementById('fp-ident').value.trim();
-    if (!ident) return;
+    const fpIdentInput = document.getElementById('fp-ident');
+    const ident = fpIdentInput?.value.trim() || '';
+    if (!ident) {
+      showAuthError('Please enter your username or email address so we can send your reset code.');
+      fpIdentInput?.focus();
+      return;
+    }
+    if (ident.length < 3) {
+      showAuthError('Your username or email needs to be at least 3 characters long.');
+      fpIdentInput?.focus();
+      return;
+    }
 
     btn.disabled = true;
     btn.textContent = 'Sending Email...';
@@ -161,16 +203,22 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     showAuthError(null);
     const ident = activeResetIdent || document.getElementById('fp-ident').value.trim();
-    const code = document.getElementById('fp-code').value.trim();
+    const codeInput = document.getElementById('fp-code');
+    const code = codeInput?.value.trim() || '';
     const newPw = document.getElementById('fp-new-password').value;
     const confirmPw = document.getElementById('fp-confirm-password').value;
 
+    if (!code || code.length < 6) {
+      showAuthError('Please enter the security code sent to your email.');
+      codeInput?.focus();
+      return;
+    }
     if (newPw !== confirmPw) {
-      showAuthError('New password and confirmation do not match.');
+      showAuthError('Your new password and confirmation do not match. Please type both carefully.');
       return;
     }
     if (!isPasswordStrong(newPw)) {
-      showAuthError('Please ensure your new password meets all listed password requirements.');
+      showAuthError('Your new password needs at least 8 characters, including an uppercase letter, lowercase letter, number, and symbol.');
       return;
     }
 
@@ -223,23 +271,56 @@ document.addEventListener('DOMContentLoaded', () => {
     regForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       showAuthError(null);
-      const pw = document.getElementById('reg-password').value;
+      const usernameInput = document.getElementById('reg-username');
+      const emailInput = document.getElementById('reg-email');
+      const bdayInput = document.getElementById('reg-birthday');
+      const ageInput = document.getElementById('reg-age');
+      const pwInput = document.getElementById('reg-password');
+
+      const username = usernameInput?.value.trim() || '';
+      const email = emailInput?.value.trim() || '';
+      const bdayVal = bdayInput?.value.trim() || null;
+      const ageRaw = ageInput?.value.trim() || '';
+      const pw = pwInput?.value || '';
+
+      if (!username || username.length < 3) {
+        showAuthError('Please choose a username with at least 3 characters.');
+        usernameInput?.focus();
+        return;
+      }
+      if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
+        showAuthError('Username can only contain letters, numbers, dots (.), underscores (_), and hyphens (-).');
+        usernameInput?.focus();
+        return;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthError('Please enter a valid email address (for example, name@example.com).');
+        emailInput?.focus();
+        return;
+      }
+      if (!bdayVal && ageRaw) {
+        const ageNum = Number(ageRaw);
+        if (!Number.isInteger(ageNum) || ageNum < 5 || ageNum > 120) {
+          showAuthError('Please enter an age between 5 and 120 years.');
+          ageInput?.focus();
+          return;
+        }
+      }
       if (!isPasswordStrong(pw)) {
-        showAuthError('Please ensure your password satisfies all listed requirements.');
+        showAuthError('Please create a password that meets all 5 requirements shown below.');
+        pwInput?.focus();
         return;
       }
       try {
-        const bdayVal = document.getElementById('reg-birthday')?.value.trim() || null;
-        const ageVal = document.getElementById('reg-age')?.value.trim();
         const res = await apiFetch('/api/auth/register', {
           method: 'POST',
           body: JSON.stringify({
-            username: document.getElementById('reg-username').value.trim(),
-            email: document.getElementById('reg-email').value.trim(),
+            username,
+            email,
             full_name: document.getElementById('reg-fullname').value.trim() || null,
             birthday: bdayVal,
-            age: bdayVal ? null : (ageVal ? Number(ageVal) : null),
-            password: document.getElementById('reg-password').value,
+            age: bdayVal ? null : (ageRaw ? Number(ageRaw) : null),
+            password: pw,
           }),
         });
         setAuthSession(res.access_token, res.user);

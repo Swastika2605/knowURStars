@@ -90,7 +90,7 @@ def register(payload: UserRegisterRequest, response: Response, db: Session = Dep
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Username or email is already registered.",
+            detail="That username or email is already taken. Try signing in instead, or choose a different one.",
         )
 
     effective_age = (
@@ -135,15 +135,18 @@ def login(payload: UserLoginRequest, response: Response, db: Session = Depends(g
         dummy_password_check(payload.password)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username/email or password.",
+            detail="The username/email or password you entered is incorrect. Please check and try again.",
         )
     if not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username/email or password.",
+            detail="The username/email or password you entered is incorrect. Please check and try again.",
         )
     if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled.")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account has been disabled. Please contact support if you think this is a mistake.",
+        )
 
     token = create_access_token(user.id, user.username, user.token_version or 1)
     _set_auth_cookie(response, token)
@@ -174,8 +177,8 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_ap
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=(
-                "Password reset email service (SMTP) is not configured on this server. "
-                "Please set SMTP_HOST, SMTP_PORT, SMTP_USERNAME, and SMTP_PASSWORD in .env."
+                "Password reset emails aren't set up on this server right now. "
+                "Please try again later or ask an administrator to enable email delivery."
             ),
         )
 
@@ -222,7 +225,7 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_ap
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Unable to deliver reset email right now. Please verify SMTP settings or try again later.",
+            detail="We couldn't send the reset email right now. Please try again in a few minutes.",
         ) from exc
 
     return resp
@@ -240,7 +243,7 @@ def reset_password(payload: ResetPasswordRequest, response: Response, db: Sessio
     if user is None or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired password reset code.",
+            detail="That security code isn't valid or has expired. Please check the code in your email or request a new one.",
         )
 
     now = datetime.now(timezone.utc)
@@ -257,7 +260,7 @@ def reset_password(payload: ResetPasswordRequest, response: Response, db: Sessio
     if token_row is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired password reset code.",
+            detail="That security code isn't valid or has expired. Please check the code in your email or request a new one.",
         )
 
     exp = token_row.expires_at
@@ -268,7 +271,7 @@ def reset_password(payload: ResetPasswordRequest, response: Response, db: Sessio
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Reset code has expired. Please request a new code.",
+            detail="That security code has expired. Please request a new code.",
         )
 
     if not hmac.compare_digest(token_row.token_hash, candidate_hash):
@@ -278,7 +281,7 @@ def reset_password(payload: ResetPasswordRequest, response: Response, db: Sessio
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired password reset code.",
+            detail="That security code doesn't match. Please double-check your email and try again.",
         )
 
     user.hashed_password = hash_password(payload.new_password)

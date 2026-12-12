@@ -178,8 +178,8 @@ def match_constellation_pattern(
                     )
 
             # Three points can define a transform but are too easy to match by chance.
-            # Require all stars for small patterns, otherwise at least five and 60% coverage.
-            min_required = min(5, len(valid_cat_stars))
+            # Require at least 4 stars (4/4 for 4-star patterns, and >=4 & >=60% for larger ones).
+            min_required = min(4, len(valid_cat_stars))
             min_required = max(min_required, math.ceil(0.60 * len(valid_cat_stars)))
             if len(matched_pairs) < min_required:
                 continue

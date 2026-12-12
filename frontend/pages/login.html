@@ -20,11 +20,11 @@
           Log in to manage your saved night-sky observations and identification history.
         </p>
 
-        <div id="auth-error" class="alert alert-error hidden" style="margin-bottom:1rem;"></div>
-        <div id="auth-success" class="alert alert-info hidden" style="margin-bottom:1rem;"></div>
+        <div id="auth-error" class="alert alert-error hidden" role="alert" aria-live="polite" style="margin-bottom:1rem;"></div>
+        <div id="auth-success" class="alert alert-info hidden" role="status" aria-live="polite" style="margin-bottom:1rem;"></div>
 
         <!-- Primary Sign-In Form -->
-        <form id="login-form" class="auth-form">
+        <form id="login-form" class="auth-form" novalidate>
           <div>
             <label class="field-label" for="login-ident">Username or Email</label>
             <input id="login-ident" class="input" type="text" autocomplete="username" required />
@@ -41,7 +41,7 @@
 
         <!-- Forgot / Reset Password Panel (security code emailed strictly to registered inbox) -->
         <div id="forgot-password-panel" class="hidden" style="display:grid;gap:1rem;">
-          <form id="forgot-request-form" class="auth-form">
+          <form id="forgot-request-form" class="auth-form" novalidate>
             <div>
               <label class="field-label" for="fp-ident">Username or Email</label>
               <input id="fp-ident" class="input" type="text" placeholder="Enter your registered username or email" required />
@@ -49,7 +49,7 @@
             <button id="fp-send-btn" class="btn btn-primary" type="submit">Email Security Code</button>
           </form>
 
-          <form id="forgot-confirm-form" class="auth-form hidden">
+          <form id="forgot-confirm-form" class="auth-form hidden" novalidate>
             <div>
               <label class="field-label" for="fp-code">Security Code From Your Email</label>
               <input id="fp-code" class="input mono" type="text" placeholder="e.g. A1B2-C3D4" autocomplete="one-time-code" required />
@@ -88,6 +88,6 @@
     <div id="site-footer-mount"></div>
   </div>
   <script type="module" src="/js/main.js?v=9"></script>
-  <script type="module" src="/js/auth.js?v=4"></script>
+  <script type="module" src="/js/auth.js?v=5"></script>
 </body>
 </html>

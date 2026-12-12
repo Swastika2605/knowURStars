@@ -609,3 +609,19 @@ def test_forgot_and_reset_password_flow(monkeypatch):
     )
     assert r_new_login.status_code == 200
     assert "no-store" in (r_new_login.headers.get("cache-control") or "")
+
+
+def test_login_wrong_inputs_return_plain_english_errors():
+    # Empty / short login inputs -> clear 422 validation
+    r_blank = client.post("/api/auth/login", json={"username_or_email": "   ", "password": ""})
+    assert r_blank.status_code == 422
+
+    # Nonexistent account or wrong password -> human-friendly 401
+    r_unknown = client.post(
+        "/api/auth/login",
+        json={"username_or_email": "no_such_observer_999", "password": "SomePassword9!"},
+    )
+    assert r_unknown.status_code == 401
+    detail = r_unknown.json()["detail"]
+    assert "incorrect" in detail.lower()
+    assert "please check" in detail.lower()

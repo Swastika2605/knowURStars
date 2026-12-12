@@ -19,8 +19,8 @@
         <p class="page-subtitle" style="font-size:0.88rem;margin-bottom:1.2rem;">
           Register to persist your personal sky observation archive.
         </p>
-        <div id="auth-error" class="alert alert-error hidden" style="margin-bottom:1rem;"></div>
-        <form id="register-form" class="auth-form">
+        <div id="auth-error" class="alert alert-error hidden" role="alert" aria-live="polite" style="margin-bottom:1rem;"></div>
+        <form id="register-form" class="auth-form" novalidate>
           <div>
             <label class="field-label" for="reg-username">Username</label>
             <input id="reg-username" class="input" type="text" required minlength="3" />
@@ -65,6 +65,6 @@
     <div id="site-footer-mount"></div>
   </div>
   <script type="module" src="/js/main.js?v=9"></script>
-  <script type="module" src="/js/auth.js?v=4"></script>
+  <script type="module" src="/js/auth.js?v=5"></script>
 </body>
 </html>
